@@ -1,0 +1,12 @@
+# Copy to profiles.yaml (gitignored) and export the variables below.
+slack-workflow:
+  target: dev
+  outputs:
+    dev:
+      model_id: anthropic:claude-haiku-5-5
+      max_tokens: 4096
+      credentials:
+        anthropic:
+          api_key: "{{ env_var('ANTHROPIC_API_KEY') }}"
+        slack:
+          bot_token: "{{ env_var('SLACK_BOT_TOKEN') }}"

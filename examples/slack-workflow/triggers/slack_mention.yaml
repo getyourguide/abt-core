@@ -1,0 +1,10 @@
+name: slack_mention
+type: slack
+description: Summarize a thread when someone mentions the bot in it.
+credentials: slack
+config:
+  channel_ids: ["C0123456789"] # replace with the channels to watch
+filter:
+  ignore_bots: true
+  require_mention: true
+enabled: false # armed on purpose: set true, then `abt watch run --all`

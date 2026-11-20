@@ -1,0 +1,14 @@
+profile: jira-workflow
+
+paths:
+  agents: agents
+  prompts: prompts
+  sources: sources
+  exposures: exposures
+  workflows: workflows
+
+# Defaults let `abt compile` and `abt graph` run with no arguments.
+# Override per run: --vars 'issue_key: PROJ-123'
+vars:
+  issue_key: PROJ-1
+  triage_transition: In Triage

@@ -1,0 +1,6 @@
+description: Minimal workflow hosting the slack_thread source node for approval-e2e-smoke.md.
+edges:
+  - [START, slack_thread]
+  - [slack_thread, approval-e2e-smoke]
+  - [approval-e2e-smoke, slack_reply]
+  - [slack_reply, END]

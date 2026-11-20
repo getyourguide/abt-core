@@ -1,0 +1,5 @@
+name: transformer_smoke_rewrite
+type: llm_rewrite
+config: {}
+prompt: transformer_rewrite_smoke
+temperature: 0.0

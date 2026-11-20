@@ -1,0 +1,6 @@
+name: transformer_smoke_check_ok
+type: assert
+config:
+  checks:
+    contains: [OK]
+  on_fail: block

@@ -1,0 +1,99 @@
+name: abt-databricks-tools
+shorthand: databricks
+requires-abt-core: ">=0.0.1,<1.0.0"
+description: >
+  SDK-backed Databricks tools (jobs and runs, pipeline events, clusters, SQL warehouses, query history, saved queries,
+  notebook list/read, permissions, ad-hoc SQL) plus Genie One natural-language questions (managed Genie
+  MCP server) for abt agents. Read-only by default; SQL execution is a gated write.
+defaults:
+  allow_writes: false
+components:
+  jobs:
+    description: Job and run inspection and remediation
+    access: read
+    tools:
+      - name: databricks_job_get
+        access: read
+        sdk: jobs.get
+      - name: databricks_job_runs_list
+        access: read
+        sdk: jobs.list_runs
+      - name: databricks_run_get
+        access: read
+        sdk: jobs.get_run
+      - name: databricks_run_output_get
+        access: read
+        sdk: jobs.get_run_output
+      - name: databricks_run_cancel
+        access: write
+        sdk: jobs.cancel_run
+      - name: databricks_job_run_now
+        access: write
+        sdk: jobs.run_now
+  sql:
+    description: SQL warehouses, query history and saved queries
+    access: read
+    tools:
+      - name: databricks_warehouse_list
+        access: read
+        sdk: warehouses.list
+      - name: databricks_warehouse_get
+        access: read
+        sdk: warehouses.get
+      - name: databricks_query_history_list
+        access: read
+        sdk: query_history.list
+      - name: databricks_query_get
+        access: read
+        sdk: queries.get
+  statements:
+    description: Ad-hoc SQL execution; runs any statement the credential is allowed to run, including DML and DDL
+    access: write
+    tools:
+      - name: databricks_query_execute
+        access: write
+        sdk: statement_execution.execute_statement
+  pipelines:
+    description: Pipeline state and event log
+    access: read
+    tools:
+      - name: databricks_pipeline_events_list
+        access: read
+        sdk: pipelines.list_pipeline_events
+  compute:
+    description: Cluster inspection and lifecycle
+    access: read
+    tools:
+      - name: databricks_cluster_get
+        access: read
+        sdk: clusters.get
+      - name: databricks_cluster_start
+        access: write
+        sdk: clusters.start
+      - name: databricks_cluster_terminate
+        access: write
+        sdk: clusters.delete
+  notebooks:
+    description: Notebook list and read
+    access: read
+    tools:
+      - name: databricks_notebook_list
+        access: read
+        sdk: workspace.list
+      - name: databricks_notebook_get
+        access: read
+        sdk: workspace.export
+  admin:
+    description: Workspace permissions inspection
+    access: read
+    tools:
+      - name: databricks_permissions_get
+        access: read
+        sdk: permissions.get
+  genie:
+    description: Natural-language data questions via the managed Genie One MCP server
+    access: read
+    tools:
+      - name: databricks_genie_ask
+        access: read
+        sdk: mcp:/ai-gateway/mcp-services/system.ai.genie_one_mcp

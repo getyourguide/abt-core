@@ -1,0 +1,10 @@
+name: jira_new_issue
+type: jira
+description: Triage every new issue of a project.
+credentials: atlassian
+config:
+  jql: "project = PROJ" # replace with your project
+  watch:
+    - created: true
+  poll_interval_seconds: 60
+enabled: false # armed on purpose: set true, then `abt watch run --all`

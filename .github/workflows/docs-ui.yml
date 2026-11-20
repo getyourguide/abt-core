@@ -1,0 +1,28 @@
+name: Docs UI build check
+
+on:
+  pull_request:
+    paths:
+      - 'src/abt/site/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}${{ github.ref_name != github.event.repository.default_branch && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.ref_name != github.event.repository.default_branch }}
+
+jobs:
+  docs-ui-build:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install docs UI dependencies
+        run: npm ci --prefix src/abt/site
+      - name: Build docs UI bundle
+        run: npm run build --prefix src/abt/site
+      - name: Fail if dist/app.js is stale
+        run: git diff --exit-code -- src/abt/site/dist/app.js

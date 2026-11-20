@@ -1,0 +1,6 @@
+name: transformer_llm_guard_smoke_polite_check
+type: llm_guard
+config:
+  criteria: The response is a polite greeting in English (e.g. hello, hi, welcome).
+  on_fail: block
+temperature: 0.0

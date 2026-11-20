@@ -1,0 +1,17 @@
+prompts:
+  - name: e2e_slack_roundtrip
+    description: Prompt staging layer for Slack source to agent handoff
+    tags:
+      - slack
+      - e2e
+  - name: wire_smoke_no_src
+    description: Named prompt with no source refs — wire compile edge case
+    tags:
+      - smoke
+      - wire
+  - name: wire_smoke_with_src
+    description: Named prompt referencing jira_ticket source — wire compile edge case
+    tags:
+      - smoke
+      - wire
+      - jira

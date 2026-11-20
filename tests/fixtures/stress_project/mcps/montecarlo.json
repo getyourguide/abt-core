@@ -1,0 +1,7 @@
+{
+  "type": "http",
+  "url": "https://integrations.getmontecarlo.com/mcp/",
+  "headers": {
+    "Authorization": "Bearer {{ env_var('MONTECARLO_MCP_TOKEN') }}"
+  }
+}

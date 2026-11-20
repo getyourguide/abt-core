@@ -1,0 +1,7 @@
+description: Read a Slack thread, summarize it, and post the summary back to the thread.
+trigger:
+  slack_mention:
+    vars:
+      channel_id: "{{ event.scope_id }}"
+      thread_ts: "{{ event.thread_id }}"
+steps: [slack_thread, summarize_thread, thread-summarizer, slack_reply]

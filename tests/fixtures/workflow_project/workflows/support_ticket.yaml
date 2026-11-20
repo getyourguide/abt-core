@@ -1,0 +1,23 @@
+description: Triage an inbound ticket, resolve it, close it out
+trigger:
+  support_event:
+    vars:
+      issue_key: "{{ event.raw.key }}"
+edges:
+  - [START, ticket]
+  - [ticket, triage]
+  - from: triage
+    when: "{{ output.route }}"
+    cases: { refund: refund_resolve, escalate: escalate_page }
+    default: escalate_page
+  - [refund_resolve, refund]
+  - [escalate_page, escalate]
+  - [refund, close_out]
+  - [refund, refund_api]
+  - [refund_api, END]
+  - [escalate, close_out]
+  - [escalate, pagerduty]
+  - [pagerduty, END]
+  - [close_out, close-ticket]
+  - [close-ticket, ticket_writeback]
+  - [ticket_writeback, END]

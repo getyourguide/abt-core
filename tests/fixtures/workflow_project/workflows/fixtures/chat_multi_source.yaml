@@ -1,0 +1,11 @@
+description: >-
+  Fixture for `abt chat` multi-source legibility — not a real business flow.
+  ticket feeds triage, alert feeds detect (own source nodes); the union is what the
+  chat source table and per-turn echo must render.
+edges:
+  - [START, ticket]
+  - [ticket, triage]
+  - [START, alert]
+  - [alert, detect]
+  - [triage, detect]
+  - [detect, END]

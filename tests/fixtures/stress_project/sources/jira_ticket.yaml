@@ -1,0 +1,14 @@
+name: jira_ticket
+type: jira_issue
+description: Fetch Jira issue metadata for smoke tests
+credentials: atlassian
+tags:
+  - jira
+  - smoke
+config:
+  issue_key: "{{ var('issue_key') }}"
+  include_comments: true
+  max_comments: 30
+freshness:
+  on_missing_vars: error
+  on_missing_credentials: error

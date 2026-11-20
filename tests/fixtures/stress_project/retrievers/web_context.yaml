@@ -1,0 +1,4 @@
+name: web_context
+type: web_search
+config:
+  max_results: 3

@@ -1,0 +1,7 @@
+name: jira_triage
+type: jira
+description: Comment the triage result on the issue and move it to the triage status.
+credentials: atlassian
+config:
+  issue_key: "{{ var('issue_key') }}"
+  transition: "{{ var('triage_transition') }}"

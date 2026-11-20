@@ -1,0 +1,5 @@
+description: Minimal workflow hosting the slack_thread source node for router-dispatch-smoke.md.
+edges:
+  - [START, slack_thread]
+  - [slack_thread, router-dispatch-smoke]
+  - [router-dispatch-smoke, END]

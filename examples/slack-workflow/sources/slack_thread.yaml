@@ -1,0 +1,11 @@
+name: slack_thread
+type: slack_thread
+description: Fetch the messages of one Slack thread.
+credentials: slack
+config:
+  channel_id: "{{ var('channel_id') }}"
+  thread_ts: "{{ var('thread_ts') }}"
+  max_messages: 50
+freshness:
+  on_missing_vars: error
+  on_missing_credentials: error

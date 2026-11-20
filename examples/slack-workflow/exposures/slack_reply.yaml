@@ -1,0 +1,7 @@
+name: slack_reply
+type: slack
+description: Post the summary back into the same thread.
+credentials: slack
+config:
+  channel_id: "{{ var('channel_id') }}"
+  thread_ts: "{{ var('thread_ts') }}"

@@ -1,0 +1,6 @@
+name: transformer_regex_smoke_verify
+type: assert
+config:
+  checks:
+    contains: [OK]
+  on_fail: block

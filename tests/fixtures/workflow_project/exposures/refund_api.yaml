@@ -1,0 +1,7 @@
+name: refund_api
+description: Issue the refund — a local-file stand-in for a real payments API call
+type: local
+config:
+  path: target/support_ticket/refund_api.md
+freshness:
+  on_missing_credentials: skip

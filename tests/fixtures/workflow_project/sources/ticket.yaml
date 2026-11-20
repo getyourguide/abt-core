@@ -1,0 +1,10 @@
+name: ticket
+description: The support ticket that just fired the trigger
+type: static_text
+requires_credentials: false
+config:
+  # No default that makes sense here — this only ever comes from a real ticket body or
+  # ``--mock-source ticket=...`` at dispatch time (``--exposure-plan`` runs).
+  text: "{{ var('ticket_text', '') }}"
+freshness:
+  on_missing_vars: warn

@@ -1,0 +1,186 @@
+profile: example
+flags:
+  strict_tools: false
+  sanitize_mcp_schemas: true
+# Vars defined in vars.yaml (dbt 1.12 style). Override via CLI --vars for real runs.
+paths:
+  skills:
+    - .agents/skills
+  agents: agents
+  prompts: prompts
+  mcps: mcps
+  few_shots: few_shots
+  context: context
+  contracts: contracts
+  sources: sources
+  exposures: exposures
+  handlers: handlers
+approvals:
+  enabled: true
+  default: slack_hitl
+  on_unresolved: raise
+  # DynamoDB-backed store for the E2E smoke (``approval_e2e_smoke_dynamodb``).
+  # Table is provisioned out-of-band; see ``docs/build/approvals.md`` for the
+  # canonical ``required_table_schema()`` recipe.  To fall back to the local
+  # SQLite store, simply delete this ``store:`` block (SQLite is the default).
+  store:
+    backend: dynamodb
+    config:
+      table_name: abt-approvals-smoke
+      region_name: eu-central-1
+  resources:
+    slack_hitl:
+      type: slack
+      credentials: slack
+      config:
+        channel_id: "C0EXAMPLE01"
+      allowed_approvers:
+        users:
+          - "U0EXAMPLE01"  # oncall Slack user ID
+    jira_hitl:
+      type: jira-comment
+      credentials: atlassian
+      config:
+        project: DP
+      allowed_approvers:
+        users:
+          - "oncall@example.com"
+    jira_status_hitl:
+      type: jira-status
+      credentials: atlassian
+      config:
+        project: DP
+      allowed_approvers:
+        users:
+          - "oncall@example.com"
+config:
+  packages:
+    abt-databricks-tools:
+      limits:
+        request_timeout_seconds: 30
+    abt-git-tools:
+      components:
+        write:
+          allow_writes: true
+    abt-gh-tools:
+      components:
+        pull_requests:
+          allow_writes: true
+        issues:
+          allow_writes: true
+        releases:
+          allow_writes: true
+        comments:
+          allow_writes: true
+  middleware:
+    - collapse:
+        min_group_size: 2
+    - token_budget:
+        max_total_tokens: 400000
+    # Inert placeholder (no max_model_calls = no-op middleware, see model_call_limit's
+    # factory) so any agent that reconfigures it with a real limit keeps this
+    # position in the merged stack, ahead of loop_detection, instead of being
+    # appended after it (new-to-this-layer names are always appended last —
+    # see abt.middleware.resolver.merge_middleware_layers) and silently violating the ordering
+    # constraint (must_precede loop_detection).
+    - model_call_limit: {}
+    - tool_retry:
+        max_retries: 2
+    - loop_detection:
+        warn_threshold: 3
+        critical_threshold: 5
+        detectors:
+          generic_repeat: true
+          poll_no_progress: true
+          ping_pong: true
+          tool_error_repeat: true
+          empty_tool_output: true
+  recursion_limit: 360
+  # 360: wire-smoke-inline-no-src's model_call_limit.max_model_calls=50 needs recursion_limit>=360 once it
+  # inherits this project stack (7 LangGraph steps/round-trip) — see RecursionLimitConfigError /
+  # docs/guides/loop-detection.md.
+  default_subagent_recursion_limit: 360
+  checkpoint:
+    backend: dynamodb
+    config:
+      table_name: mock-checkpoints-smoke
+      region_name: eu-central-1
+      ttl_seconds: 604800  # GC 7d after last write
+  handlers:
+    # Project-wide default: runs on every successful agent invocation; the
+    # handler counts itself in ``target/smoke_handlers/run_count.json`` so
+    # ``handlers_smoke.py`` can assert merge precedence (defaults run before
+    # frontmatter-declared handlers).
+    agent_defaults:
+      on_success:
+        - SmokeRunCountHandler
+    # ``on_start`` / ``on_end`` fire exactly once per ``abt run`` invocation
+    # (mirrors dbt ``on-run-start`` / ``on-run-end``).
+    run_lifecycle:
+      on_start:
+        - SmokeAuditHandler:
+            label: run-start
+      on_end:
+        - SmokeAuditHandler:
+            label: run-end
+
+# Scoped guardrails via middleware (see docs/reference/configuration.md)
+agents:
+  wire-smoke-inline-no-src:
+    config:
+      middleware:
+        - model_call_limit:
+            max_model_calls: 50
+  model-leaf:
+    config:
+      middleware:
+        - model_call_limit:
+            max_model_calls: 30
+  error-unwrap-smoke:
+    config:
+      recursion_limit: 45
+  events-specialist:
+    config:
+      recursion_limit: 210
+  git-filesystem-smoke:
+    config:
+      recursion_limit: 45
+  mock-brain:
+    config:
+      recursion_limit: 310
+  on-critical-per-detector-smoke:
+    config:
+      recursion_limit: 80
+  on-critical-reflect-smoke:
+    config:
+      recursion_limit: 128
+  on-critical-synthesize-smoke:
+    config:
+      recursion_limit: 128
+  on-warning-synthesize-smoke:
+    config:
+      recursion_limit: 128
+  output-schema-critical-reflect-smoke:
+    config:
+      recursion_limit: 90
+  output-schema-loop-transformer-smoke:
+    config:
+      recursion_limit: 106
+  output-schema-transformer-smoke:
+    config:
+      recursion_limit: 50
+  phase2-deleg-recursion-head:
+    config:
+      recursion_limit: 66
+  phase2-deleg-recursion-leaf:
+    config:
+      recursion_limit: 4
+  phase2-inherit-leaf-smoke:
+    config:
+      recursion_limit: 45
+  phase2-per-detector-smoke:
+    config:
+      recursion_limit: 80
+  pipeline-specialist:
+    config:
+      recursion_limit: 210

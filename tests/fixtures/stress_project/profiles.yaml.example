@@ -1,0 +1,29 @@
+# Copy to profiles.yaml and add real credentials for local LLM runs.
+# profiles.yaml is gitignored. CI copies this file to profiles.yaml so abt.yaml profile: example resolves.
+# Search order: --profiles-dir, ABT_PROFILES_DIR, project root, ~/.abt/profiles.yaml
+
+example:
+  target: dev
+  outputs:
+    dev:
+      model_id: bedrock_converse:eu.anthropic.claude-haiku-4-5-20251001-v1:0
+      region: eu-central-1
+      credentials:
+        # Optional: Jira + Confluence (sources, exposures, confluence_search, jira_search) share one namespace.
+        # atlassian:
+        #   url: https://your-domain.atlassian.net
+        #   username: you@company.com
+        #   api_token: "{{ env_var('ATLASSIAN_API_TOKEN') }}"
+        # Optional: {{ context.github(...) }} compile-time fetches (Bearer token).
+        # github:
+        #   token: "{{ env_var('GITHUB_TOKEN') }}"
+        # Optional: abt-databricks-tools (PAT — not OAuth / not ~/.databrickscfg).
+        # databricks:
+        #   host: https://your-workspace.cloud.databricks.com
+        #   token: "{{ env_var('DATABRICKS_TOKEN') }}"
+        # Optional: email exposure (SMTP). Omit username/password for an unauthenticated relay.
+        # email:
+        #   host: smtp.your-relay.internal
+        #   from_address: reports@your-domain.com
+        #   username: "{{ env_var('SMTP_USERNAME', '') }}"
+        #   password: "{{ env_var('SMTP_PASSWORD', '') }}"

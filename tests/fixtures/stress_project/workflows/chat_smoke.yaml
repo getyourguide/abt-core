@@ -1,0 +1,4 @@
+description: One-node workflow around the `chat` agent — the `abt chat` checkpoint smoke target.
+edges:
+  - [START, chat]
+  - [chat, END]

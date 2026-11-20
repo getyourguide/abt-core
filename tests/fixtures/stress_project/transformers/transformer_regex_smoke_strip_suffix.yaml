@@ -1,0 +1,5 @@
+name: transformer_regex_smoke_strip_suffix
+type: regex_replace
+config:
+  pattern: _SUFFIX$
+  replacement: ''

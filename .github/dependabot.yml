@@ -1,0 +1,45 @@
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: sunday
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 10
+    cooldown:
+      semver-major-days: 21
+      semver-minor-days: 7
+      semver-patch-days: 3
+      default-days: 10
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+      day: sunday
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 10
+    # pre-commit hook revisions have no semver cooldown keys; only default-days is accepted.
+    cooldown:
+      default-days: 10
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: sunday
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 10
+    cooldown:
+      default-days: 10
+  - package-ecosystem: npm
+    directory: /src/abt/site
+    schedule:
+      interval: weekly
+      day: sunday
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 10
+    cooldown:
+      semver-major-days: 21
+      semver-minor-days: 7
+      semver-patch-days: 3
+      default-days: 10

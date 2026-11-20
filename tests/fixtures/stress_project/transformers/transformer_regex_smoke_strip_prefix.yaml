@@ -1,0 +1,5 @@
+name: transformer_regex_smoke_strip_prefix
+type: regex_replace
+config:
+  pattern: ^PREFIX_
+  replacement: ''

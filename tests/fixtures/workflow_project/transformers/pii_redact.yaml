@@ -1,0 +1,6 @@
+name: pii_redact
+description: Redact emails from the refund branch's output before its exposure fires
+type: pii_redact
+config:
+  types: [email]
+  strategy: redact

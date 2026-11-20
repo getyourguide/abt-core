@@ -1,0 +1,51 @@
+name: abt-git-tools
+shorthand: git
+requires-abt-core: ">=0.0.1,<1.0.0"
+description: >
+  Local git tools with /workspace/repos filesystem mount. Granular read and
+  write tools for clone, search, history, and workspace edits.
+defaults:
+  allow_writes: false
+components:
+  clone:
+    description: Clone repositories into the workspace
+    access: read
+    tools:
+      - name: git_clone
+        access: read
+  workspace:
+    description: Read-only git commands inside cloned repos
+    access: read
+    tools:
+      - name: git_repo_search
+        access: read
+      - name: git_file_read
+        access: read
+      - name: git_log
+        access: read
+      - name: git_diff
+        access: read
+      - name: git_show
+        access: read
+      - name: git_dir_list
+        access: read
+      - name: git_deepen
+        access: read
+  write:
+    description: Local git write operations
+    access: write
+    tools:
+      - name: git_push
+        access: write
+      - name: git_commit
+        access: write
+      - name: git_create_branch
+        access: write
+      - name: git_file_content_write
+        access: write
+      - name: git_file_edit
+        access: write
+      - name: git_file_write
+        access: write
+      - name: git_lfs_pull
+        access: write

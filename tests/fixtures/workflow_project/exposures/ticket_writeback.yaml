@@ -1,0 +1,7 @@
+name: ticket_writeback
+description: The shared final write-back — sits once on close-ticket (the terminal node), fires only on whole-story success
+type: local
+config:
+  path: target/support_ticket/ticket_writeback.md
+freshness:
+  on_missing_credentials: skip

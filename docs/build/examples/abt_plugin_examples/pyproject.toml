@@ -1,0 +1,46 @@
+[project]
+name = "abt-plugin-examples"
+version = "0.0.1"
+description = "Reference third-party plugins for every abt entry-point group (docs example, not published)."
+requires-python = ">=3.12"
+dependencies = ["abt-core"]
+
+[project.entry-points."abt.source_providers"]
+static_text = "abt_plugin_examples.sources:static_text_source"
+
+[project.entry-points."abt.exposure_dispatchers"]
+jsonl_audit_log = "abt_plugin_examples.exposures:jsonl_audit_log_dispatcher"
+
+[project.entry-points."abt.singular_tests"]
+smoke = "abt_plugin_examples.singular_tests:smoke_test_runner"
+
+[project.entry-points."abt.context_providers"]
+local_file = "abt_plugin_examples.context_providers:local_file_context_provider"
+
+[project.entry-points."abt.model_providers"]
+fake_echo = "abt_plugin_examples.model_providers:fake_echo_provider"
+
+[project.entry-points."abt.retriever_providers"]
+local_grep = "abt_plugin_examples.retrievers:local_grep_retriever"
+
+[project.entry-points."abt.transformer_providers"]
+word_replace = "abt_plugin_examples.transformers:word_replace_transformer"
+
+[project.entry-points."abt.checkpoint_backends"]
+demo_memory = "abt_plugin_examples.checkpoints:demo_memory_backend"
+
+[project.entry-points."abt.middleware"]
+response_length_logger = "abt_plugin_examples.middleware:response_length_logger_factory"
+
+[project.entry-points."abt.doctor_rules"]
+profiles_yaml_gitignored = "abt_plugin_examples.doctor_rules:profiles_yaml_gitignored_rule"
+
+[project.entry-points."abt.mcp_loaders"]
+env_mcp = "abt_plugin_examples.mcp_loaders:env_mcp_loader"
+
+[project.entry-points."abt.external_approvals"]
+local_file = "abt_plugin_examples.approvals:LocalFileExternalApproval"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

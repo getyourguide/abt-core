@@ -1,0 +1,13 @@
+name: slack_reply
+description: Post agent reply back to the Slack thread
+type: slack
+credentials: slack
+tags:
+  - slack
+  - e2e
+config:
+  channel_id: "{{ var('channel_id') }}"
+  thread_ts: "{{ var('thread_ts', '') }}"
+freshness:
+  on_missing_vars: error
+  on_missing_credentials: error

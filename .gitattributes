@@ -1,0 +1,2 @@
+# Built by `npm run build` in src/abt/site; CI fails the PR if it is out of date.
+src/abt/site/dist/app.js linguist-generated=true -diff

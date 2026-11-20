@@ -1,0 +1,11 @@
+name: jira_issue
+type: jira_issue
+description: Fetch one Jira issue with its recent comments.
+credentials: atlassian
+config:
+  issue_key: "{{ var('issue_key') }}"
+  include_comments: true
+  max_comments: 10
+freshness:
+  on_missing_vars: error
+  on_missing_credentials: error

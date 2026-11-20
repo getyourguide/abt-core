@@ -1,0 +1,37 @@
+[project]
+name = "abt-git-tools"
+version = "0.1.0"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+readme = "README.md"
+description = "Local git CLI tools for abt agents -- clone, search, history and workspace edits"
+requires-python = ">=3.12"
+dependencies = ["abt-core"]
+
+[build-system]
+requires = ["hatchling>=1.26.0"]
+build-backend = "hatchling.build"
+
+[tool.uv.sources]
+abt-core = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+# Distributed through `abt deps`, which reads tools/ from the filesystem, so the wheel carries metadata only.
+# A shipped top-level `tools` package would collide across the tool packages.
+bypass-selection = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+pythonpath = ["."]
+markers = [
+    "integration: real subprocess/git tests; no network required",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "SIM", "RUF", "S"]
+ignore = ["E501", "S101", "S603", "S607"]

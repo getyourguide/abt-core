@@ -1,0 +1,12 @@
+agents:
+  - agent: hello
+    tests:
+      - name: greets_the_world
+        prompt: "Say hello to the world."
+        says: [is a friendly greeting]
+        not_contains: ["**"]
+        python: ['len(text) < 200']
+
+      - name: greets_by_name
+        prompt: "Greet Ana."
+        contains: [Ana]

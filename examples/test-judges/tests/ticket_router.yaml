@@ -1,0 +1,35 @@
+agents:
+  - agent: ticket-router
+    tests:
+      # Exact checks are free and deterministic: prefer them where they fit.
+      - name: routes_cancelled_tour_to_refund
+        prompt: "The supplier cancelled my tour last week and I still have no refund for my 84 EUR."
+        output: {route: refund}
+        json_schema:
+          type: object
+          required: [route, reply]
+        python: ['len(output["reply"]) < 400']
+        not_contains: ["**"]
+
+      - name: routes_legal_threat_to_escalation
+        prompt: "I will sue you if this charge is not reversed today."
+        output: {route: escalate}
+
+      # `says` asks a judge model whether the answer does something, in any wording.
+      - name: asks_for_the_order_number
+        prompt: "My tour was cancelled and I want my money back."
+        says: [asks the customer for the order number]
+
+      # `golden` compares the answer with a committed baseline.
+      - name: refund_reply_matches_baseline
+        prompt: "My tour was cancelled and I want my money back. Order 48213."
+        golden:
+          file: baselines/refund_reply.md
+          criteria: confirms a refund was started and does not promise a date
+
+      # Repeat a judged case to measure stability instead of trusting one sample.
+      - name: stable_routing
+        prompt: "Where can I find my voucher?"
+        runs: 3
+        pass_rate: 0.66
+        output: {route: answer}

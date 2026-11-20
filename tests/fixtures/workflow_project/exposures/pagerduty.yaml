@@ -1,0 +1,8 @@
+name: pagerduty
+description: Page on-call — a local-file stand-in for a real PagerDuty incident (shared by the support-ticket and incident-switch examples)
+type: local
+config:
+  path: target/pagerduty/latest.md
+  mode: append
+freshness:
+  on_missing_credentials: skip

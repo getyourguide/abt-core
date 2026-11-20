@@ -1,0 +1,14 @@
+profile: example
+
+paths:
+  agents: agents
+  prompts: prompts
+
+approvals:
+  enabled: true
+  on_unresolved: warn
+  resources:
+    local_file_gate:
+      type: local_file
+      config:
+        dir: target/local_approvals

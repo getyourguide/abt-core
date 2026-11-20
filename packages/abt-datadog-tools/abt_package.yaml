@@ -1,0 +1,34 @@
+name: abt-datadog-tools
+shorthand: datadog
+requires-abt-core: ">=0.0.1,<1.0.0"
+description: >
+  Datadog observability tools backed by the pup CLI (2.x) — dedicated tools for logs, metrics,
+  monitors, traces and incidents, plus generic read/write access to 80+ other API domains.
+  Read-only by default.
+defaults:
+  allow_writes: false
+components:
+  observability:
+    description: Read-only Datadog queries
+    access: read
+    tools:
+      - name: datadog_logs_search
+        access: read
+      - name: datadog_logs_aggregate
+        access: read
+      - name: datadog_metrics_query
+        access: read
+      - name: datadog_monitors_search
+        access: read
+      - name: datadog_traces_search
+        access: read
+      - name: datadog_incidents_list
+        access: read
+      - name: datadog_read
+        access: read
+  mutations:
+    description: Mutating Datadog commands (monitors, incidents, downtimes)
+    access: write
+    tools:
+      - name: datadog_write
+        access: write

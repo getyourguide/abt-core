@@ -1,0 +1,8 @@
+description: >
+  manager-subagents declares `subagents: [sub-a, sub-b]`. Dispatched as a workflow NODE, it must
+  keep both subagents and the `task` tool wired. See
+  `tests/integration/test_workflow_node_subagents_wiring.py`.
+edges:
+  - [START, alert]
+  - [alert, manager-subagents]
+  - [manager-subagents, END]

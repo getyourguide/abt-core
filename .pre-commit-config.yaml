@@ -1,0 +1,29 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.3
+    hooks:
+      - id: ruff
+        args: [--fix]
+        # Same scope CI lints; examples/ holds demo projects that are not held to the gate.
+        files: ^(src|tests|packages)/
+      - id: ruff-format
+        files: ^(src|tests|packages)/
+        # Since v0.17 the hook also formats Markdown code blocks; the project gate formats Python only.
+        types_or: [python, pyi, jupyter]
+
+  - repo: local
+    hooks:
+      # The CI command, run in the project environment: a hook-private env would lack the project's
+      # dependencies and report different errors than CI.
+      - id: mypy
+        name: mypy
+        entry: uv run mypy src/abt/contracts src/abt/sdk --strict --follow-imports=silent
+        language: system
+        pass_filenames: false
+        files: ^src/abt/(contracts|sdk)/
+      - id: import-linter
+        name: import-linter
+        entry: uv run lint-imports
+        language: system
+        pass_filenames: false
+        always_run: true

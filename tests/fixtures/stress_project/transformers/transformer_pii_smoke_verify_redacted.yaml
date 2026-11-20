@@ -1,0 +1,6 @@
+name: transformer_pii_smoke_verify_redacted
+type: assert
+config:
+  checks:
+    contains: ['[REDACTED_EMAIL]']
+  on_fail: block

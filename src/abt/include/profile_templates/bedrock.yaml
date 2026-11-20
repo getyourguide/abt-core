@@ -1,0 +1,13 @@
+prompts:
+  model_id:
+    type: string
+    hint: "Bedrock model ID (cross-region inference prefix recommended)"
+    default: "eu.anthropic.claude-haiku-5-5"
+  region:
+    type: string
+    hint: "AWS region where Bedrock is enabled"
+    default: "eu-central-1"
+  aws_profile:
+    type: string
+    hint: "AWS profile name from ~/.aws/credentials"
+    default: "mock/developer"

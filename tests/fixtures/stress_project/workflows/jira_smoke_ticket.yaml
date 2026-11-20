@@ -1,0 +1,7 @@
+description: Minimal workflow hosting the jira_ticket source node for jira-smoke-ticket.md.
+edges:
+  - [START, jira_ticket]
+  - [jira_ticket, jira_smoke_roundtrip]
+  - [jira_smoke_roundtrip, jira-smoke-ticket]
+  - [jira-smoke-ticket, jira_ticket_update]
+  - [jira_ticket_update, END]

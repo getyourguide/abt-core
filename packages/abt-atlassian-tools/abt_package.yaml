@@ -1,0 +1,39 @@
+name: abt-atlassian-tools
+shorthand: atlassian
+requires-abt-core: ">=0.0.1,<1.0.0"
+description: >
+  SDK-backed Jira and Confluence tools (jira_search, jira_view, confluence_search,
+  confluence_view, jira_add_comment, jira_create_issue, jira_edit_issue) for abt
+  agents — replaces Atlassian MCP with zero schema cost.
+defaults:
+  allow_writes: false
+components:
+  jira:
+    description: Jira issue search, view, comments, creation and field edits
+    access: read
+    tools:
+      - name: jira_search
+        access: read
+        sdk: jira.search
+      - name: jira_view
+        access: read
+        sdk: jira.issue
+      - name: jira_add_comment
+        access: write
+        sdk: jira.add_comment
+      - name: jira_create_issue
+        access: write
+        sdk: jira.create_issue
+      - name: jira_edit_issue
+        access: write
+        sdk: jira.issue.update
+  confluence:
+    description: Confluence search and page view
+    access: read
+    tools:
+      - name: confluence_search
+        access: read
+        sdk: confluence.search
+      - name: confluence_view
+        access: read
+        sdk: confluence.get_page

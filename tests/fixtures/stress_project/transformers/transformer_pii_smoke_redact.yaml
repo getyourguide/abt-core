@@ -1,0 +1,6 @@
+name: transformer_pii_smoke_redact
+type: pii_redact
+config:
+  types:
+  - email
+  strategy: redact

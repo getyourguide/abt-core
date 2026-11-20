@@ -1,0 +1,8 @@
+name: alert
+description: The alert that just fired
+type: static_text
+requires_credentials: false
+config:
+  text: "{{ var('alert_text', '') }}"
+freshness:
+  on_missing_vars: warn

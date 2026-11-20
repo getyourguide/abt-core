@@ -1,0 +1,12 @@
+name: support_event
+description: A support ticket moved into the queue that close-ticket's story handles
+type: jira
+credentials: atlassian
+config:
+  jql: "project = SUPPORT"
+  watch:
+    - field: status
+      to: "Open"
+# Hand-armed. Requires real credentials.atlassian to
+# actually poll; the story is exercised via --mock-source instead.
+enabled: true

@@ -1,0 +1,12 @@
+name: jira_ticket_update
+description: Post agent reply as a Jira comment (smoke)
+type: jira
+credentials: atlassian
+tags:
+  - jira
+  - smoke
+config:
+  issue_key: "{{ var('issue_key') }}"
+freshness:
+  on_missing_vars: error
+  on_missing_credentials: error
