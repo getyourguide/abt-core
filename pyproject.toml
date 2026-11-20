@@ -1,0 +1,578 @@
+[project]
+name = "abt-core"
+version = "0.0.1"
+description = "Declarative markdown-driven agent framework with pluggable tools and MCP integrations"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [
+    { name = "GetYourGuide" }
+]
+maintainers = [
+    { name = "GetYourGuide GmbH" }
+]
+requires-python = ">=3.12"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+keywords = ["agents", "llm", "langgraph", "markdown", "yaml", "workflows", "cli"]
+
+dependencies = [
+    # Keep the <0.8 cap: abt.runtime.agent_factory imports the private deepagents.middleware._prompt_caching.
+    "deepagents>=0.7.35,<0.8",
+    "langgraph>=1.2.11,<2",
+    "langchain[mcp]>=1.5.0,<2",
+    # Imported directly (abt.mcps.adapter, abt.integrations.databricks, abt.infra.llm); they also arrive via
+    # langchain[mcp]. mcp is capped because abt reads mcp.shared._httpx_utils, a private module.
+    "langchain-core>=1.8.0,<2",
+    "fastmcp>=4.0.11,<5",
+    "mcp>=2.2.0,<3",
+    "httpx2>=2.5.0,<3",
+    "orjson>=3.11.9",
+    "click>=8.4.2",
+    "cachetools>=7.1.6",
+    "tenacity>=9.0",
+    "pydantic>=2.13.4",
+    "pydantic-settings>=2.14.2",
+    "pyyaml>=6.0.2",
+    "boto3>=1.43.70",
+    "jinja2>=3.1",
+    "jsonschema>=4.26",
+    "rich>=15,<16",
+    "rich-click>=1.9.8",
+    "prompt-toolkit>=3.0.50",
+    "structlog>=26.1",
+    "python-frontmatter>=1.3",
+    "msgspec>=0.21.1",
+    "tiktoken>=0.13",
+    "httpx>=0.27",
+    "packaging>=26.3",
+    "python-dotenv>=1.2.2",
+    "croniter>=6.2.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/getyourguide/abt-core"
+Documentation = "https://getyourguide.github.io/abt-core"
+Repository = "https://github.com/getyourguide/abt-core"
+Issues = "https://github.com/getyourguide/abt-core/issues"
+
+[project.optional-dependencies]
+bedrock = ["langchain-aws>=1.9.0"]
+openai = ["langchain-openai>=1.4.1"]
+anthropic = ["langchain-anthropic>=1.7.10"]
+confluence = ["atlassian-python-api>=5.0.5", "beautifulsoup4>=4.15.0"]
+slack = ["slack_sdk>=3.43.0", "slack_bolt>=1.30.0", "aiohttp>=3.14.3"]
+jira = ["jira>=3.10.5"]
+databricks = ["databricks-sdk>=0.162.0"]
+web-search = ["ddgs>=9.0"]
+# Experimental message collapse (langchain-collapse): stateless, no LLM call.
+# Prepended before compaction so summarisation triggers later on tool-heavy sessions.
+collapse = [
+    "langchain-collapse>=0.1.1,<1",
+]
+# Optional OpenTelemetry export (OTLP). Enable with OTEL_EXPORTER_OTLP_ENDPOINT or ABT_OBSERVABILITY=1.
+observability = [
+    "opentelemetry-api>=1.45.1",
+    "opentelemetry-sdk>=1.45.1",
+    "opentelemetry-exporter-otlp-proto-http>=1.45.1",
+]
+# Optional Braintrust tracing for LangChain agent streams (BRAINTRUST_API_KEY).
+braintrust = [
+    "braintrust>=0.49.1",
+]
+# Experimental code-interpreter (sandboxed QuickJS REPL via langchain-quickjs bundled in deepagents).
+# Keep the transitive deepagents extra, but also constrain langchain-quickjs
+# explicitly because abt-core imports it directly. >=0.3.6 is required for the
+# `snapshot_signing_key` constructor kwarg abt always passes.
+quickjs = [
+    "deepagents[quickjs]",
+    "langchain-quickjs>=0.3.12,<1",
+]
+# Docs HTTP server (`abt docs serve`): Starlette + Uvicorn (the `test` dependency group installs the same pair).
+serve = ["starlette>=1.3.1", "uvicorn[standard]>=0.51"]
+# Version pin duplicated in [dependency-groups].test below (that group needs the real
+# sqlite checkpoint backend for tests/integration/test_chat_e2e.py, independent of whether
+# this optional extra is installed) -- keep the two in sync if bumped.
+checkpoint-sqlite = ["langgraph-checkpoint-sqlite>=3.1.1"]
+checkpoint-bedrock = ["langgraph-checkpoint-aws>=1.1.0"]
+# AWS-maintained DynamoDBSaver (ships in ``langgraph-checkpoint-aws``,
+# which also provides the ``checkpoint-bedrock`` AgentCoreMemorySaver).
+# Single unified table with native async methods, optional DynamoDB TTL,
+# optional zstd compression, and optional S3 offloading for >350 KB
+# checkpoints.  Table is not auto-provisioned — see
+# ``abt.checkpoint.backends.dynamodb.required_tables_schema``.
+checkpoint-dynamodb = ["langgraph-checkpoint-aws>=1.1.0"]
+# DynamoDB-backed approval store.  ``boto3`` is already a core dependency, so
+# this extra is a convention / doc marker — it does not pull new packages today
+# but keeps the opt-in vocabulary consistent with ``checkpoint-dynamodb``.
+approvals-dynamodb = []
+# Distributed `abt watch produce` / `abt watch consume` (Redis Streams job queue). Standalone
+# `abt watch` needs none of this — dispatch happens in-process.
+queue = ["redis>=8.1.0"]
+all = ["abt-core[bedrock,openai,anthropic,confluence,slack,jira,databricks,web-search,serve,collapse,quickjs,checkpoint-sqlite,checkpoint-bedrock,checkpoint-dynamodb,approvals-dynamodb,observability,braintrust,queue]"]
+
+[project.scripts]
+abt = "abt.cli:main"
+
+[project.entry-points."abt.source_providers"]
+slack_thread = "abt.adapters.slack:slack_thread_provider"
+slack_channel_digest = "abt.adapters.slack:slack_channel_digest_provider"
+jira_issue = "abt.adapters.jira:jira_issue_provider"
+github_pr = "abt.adapters.github:github_pr_provider"
+
+[project.entry-points."abt.exposure_dispatchers"]
+slack = "abt.adapters.slack:slack_dispatcher"
+jira = "abt.adapters.jira:jira_dispatcher"
+confluence = "abt.adapters.confluence:confluence_dispatcher"
+local = "abt.adapters.local:local_dispatcher"
+github_pr_comment = "abt.adapters.github:github_pr_comment_dispatcher"
+email = "abt.adapters.email:email_dispatcher"
+
+# External-approval providers: subclasses of BaseExternalApproval registered via @external_approval_for.
+[project.entry-points."abt.external_approvals"]
+slack = "abt.adapters.slack.approvals:SlackExternalApproval"
+jira-comment = "abt.adapters.jira.approvals_comment:JiraCommentExternalApproval"
+jira-status = "abt.adapters.jira.approvals_status:JiraStatusExternalApproval"
+
+[project.entry-points."abt.singular_tests"]
+comparison = "abt.testing.singular.comparison:ComparisonTestRunner"
+conversation = "abt.testing.singular.conversation:ConversationTestRunner"
+
+# External context fetchers: object with fetch(ref, project_root=) + source_string(ref).
+[project.entry-points."abt.context_providers"]
+confluence = "abt.adapters.confluence.context_provider:confluence_context_provider"
+github = "abt.adapters.github.context_provider:github_context_provider"
+
+# Third-party chat backends: callable(profile, *, model_id, temperature) -> LangChain chat model.
+[project.entry-points."abt.model_providers"]
+
+# Retriever providers: objects with retrieve(query, **config) -> list[Document].
+[project.entry-points."abt.retriever_providers"]
+
+# Transformer providers: callables that transform RunResult before dispatch.
+[project.entry-points."abt.transformer_providers"]
+
+# ``abt doctor`` diagnostic rules: instances (not classes) with name/description +
+# evaluate(project_root=, config=) -> list[DoctorFinding], run once per project.
+[project.entry-points."abt.doctor_rules"]
+
+# MCP server loaders: instances (not classes) with load(config=, project_root=) ->
+# MCPSourceConfig | dict | list of either, merged with mcps/*.json sources.
+[project.entry-points."abt.mcp_loaders"]
+
+# Third-party LangGraph checkpoint backends: instances implementing CheckpointerProvider.
+[project.entry-points."abt.checkpoint_backends"]
+
+# Thread-key derivation callables for source types.
+[project.entry-points."abt.source_thread_keys"]
+slack_thread = "abt.adapters.slack:slack_thread_key"
+jira_issue = "abt.adapters.jira:jira_issue_thread_key"
+github_pr = "abt.adapters.github:github_pr_thread_key"
+
+[build-system]
+requires = ["uv_build>=0.12.0,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "abt"
+module-root = "src"
+# uv_build ignores .gitignore. The git-ignored docs-UI node_modules (~60 MB) must not ship
+# in the sdist or wheel.
+source-exclude = ["src/abt/site/node_modules"]
+# The runtime reads only document.html, styles.css and dist/app.js; the rest of src/abt/site is the
+# Vite build input and stays in the sdist.
+wheel-exclude = [
+    "src/abt/site/node_modules",
+    "src/abt/site/js",
+    "src/abt/site/package.json",
+    "src/abt/site/package-lock.json",
+    "src/abt/site/vite.config.js",
+    "src/abt/site/fonts.css",
+]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[dependency-groups]
+dev = [
+    { include-group = "test" },
+    { include-group = "lint" },
+]
+test = [
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "pytest-benchmark>=5.3.1",
+    "pytest-xdist>=3.5",
+    "pytest-cov>=6.0",
+    "coverage>=7.15.4",
+    "starlette>=1.3.1",
+    "uvicorn[standard]>=0.51",
+    # DynamoDB mock for the ``dynamodb`` approval-store / checkpoint tests.
+    "moto[dynamodb]>=5.2.1",
+    # In-memory Redis for the `abt watch` queue tests.
+    "fakeredis[asyncio]>=2.37.0",
+    "redis>=8.1.0",
+    # Real (non-mocked) sqlite checkpoint backend for tests/integration/test_chat_e2e.py's
+    # thread-resume coverage -- unit tests fake the langgraph.checkpoint.sqlite module, but
+    # proving `abt chat --thread-id` actually restores history requires the real thing.
+    # Version pin duplicated from [project.optional-dependencies].checkpoint-sqlite above --
+    # keep the two in sync if bumped.
+    "langgraph-checkpoint-sqlite>=3.1.1",
+]
+lint = [
+    "ruff>=0.16.2",
+    "mypy>=2.1.0,<3",
+    "import-linter>=2.1",
+]
+docs = [
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.7.7",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["dev", ".venv", "node_modules", "target", "dist", "build", ".git"]
+markers = [
+    "integration: requires external services and credentials",
+    "external_live: calls a live external service (Confluence/S3, Datadog, Slack, email); CI excludes it",
+    "perf: performance benchmarks (use with --benchmark-only)",
+]
+addopts = "-m \"not integration and not perf\""
+pythonpath = ["src"]
+asyncio_mode = "auto"
+
+[tool.mutmut]
+source_paths = ["src/abt"]
+only_mutate = ["src/abt/exposures/firing.py"]
+pytest_add_cli_args_test_selection = ["tests/unit/test_exposures_firing.py", "tests/unit/test_ceo_case_exposure_flow.py"]
+
+[tool.coverage.run]
+source = ["src/abt"]
+branch = true
+
+[tool.coverage.report]
+skip_empty = true
+fail_under = 80
+
+# CI and `make typecheck` run `mypy src/abt/contracts src/abt/sdk --strict`; the rest of src/abt is not strict-clean yet
+# (`uv run mypy src/abt --follow-imports=silent` reports the backlog).
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+packages = ["abt"]
+ignore_missing_imports = true
+follow_imports = "normal"
+
+[[tool.mypy.overrides]]
+module = [
+    "abt.contracts.*",
+    "abt.sdk.*",
+    "abt.profiles.*",
+    "abt.runtime_context",
+    "abt.runtime.effective_config",
+    "abt.runtime.agent_build.*",
+    "abt.infra.llm.loop_detection.config",
+    "abt.artifacts.models",
+    "abt.commands.flags",
+    "abt.infra.observability.config",
+    "abt.infra.observability.metrics",
+    "abt.infra.observability.hooks",
+]
+strict = true
+warn_return_any = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "SIM", "RUF", "S", "C901"]
+ignore = [
+    "E501",    # line length — handled by formatter budget, not enforced
+    "UP047",   # PEP 695 generic syntax mixed with TypeVar-based generics is acceptable
+    # ── SIM (stylistic) ─────────────────────────────────────────────────────
+    "SIM102",  # collapsible `if` — often hurts readability
+    "SIM105",  # contextlib.suppress — plain try/except often clearer
+    "SIM108",  # ternary — we allow verbose if/else for readability
+    "SIM117",  # single combined `with` — nested is often clearer for long contexts
+    "SIM118",  # `in dict` over `in dict.keys()` — explicit form is sometimes intentional
+    # ── RUF (noisy for this project) ────────────────────────────────────────
+    "RUF001",  # ambiguous unicode character in string (we intentionally use em-dashes etc.)
+    "RUF002",  # ambiguous unicode character in docstring
+    "RUF003",  # ambiguous unicode character in comment
+    "RUF012",  # mutable class default — false positive on Pydantic ``model_config`` dicts
+    "RUF043",  # pytest.raises pattern ambiguity — noisy in tests
+    # ── S (security — noisy globally; keep per-file-ignores for real issues) ─
+    "S101",    # ``assert`` is used across the codebase for type narrowing / invariants
+    "S110",    # ``try/except/pass`` is intentional in best-effort cleanup paths
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+# Unique-key loader subclasses yaml.SafeLoader; ruff cannot see that base, and the input is trusted project YAML.
+"src/abt/infra/yaml/yaml_helpers.py" = ["S506"]
+# Tests naturally use ``assert``, hard-coded passwords/tmp paths, and subprocess helpers.
+"tests/**" = [
+    "S101",  # asserts are the core of pytest
+    "S105",  # hard-coded password string — usually fixture values
+    "S106",  # hard-coded password function argument
+    "S107",  # hard-coded password function default — same as S106, just as a default value
+    "S108",  # /tmp paths are fine in tests
+    "S603",  # subprocess call with shell=False
+    "S607",  # partial path in subprocess — fixture processes
+    "S311",  # non-crypto random in tests
+]
+# Cyclomatic-complexity (C901) baseline debt at max-complexity=10 — pre-existing at time of enforcement.
+"tests/unit/test_approvals_store_complete.py" = ["C901"]
+"tests/unit/test_workflow_executor_properties.py" = ["C901"]
+# GitHub API client opens only HTTPS URLs it constructs itself; schemes are validated upstream.
+"src/abt/adapters/github/client.py" = ["S310", "C901"]
+"src/abt/adapters/github/__init__.py" = ["S310"]
+"src/abt/watch/sources/github.py" = ["S310", "C901"]
+# Docs HTTP server intentionally binds to 0.0.0.0 so users can expose it in dev containers.
+"src/abt/cli/docs.py" = ["S104"]
+# Stream processor uses ``random`` for generating non-security correlation IDs.
+"src/abt/core/components/stream_processor.py" = ["S311", "C901"]
+# ``abt deps`` shells out to the user's package manager (uv/pip) with validated args.
+"src/abt/packages/install.py" = ["S603", "C901"]
+# CLI-backed package tools run allowlist-validated commands via argv (no shell).
+"src/abt/packages/cli_runner.py" = ["S603"]
+# Tool exec runs allowlist-validated commands via argv (no shell) inside sandboxed repo directories.
+"src/abt/packages/tool_exec.py" = ["S603", "S607", "C901"]
+# The ``python`` check evaluates user-authored test expressions with a restricted namespace.
+"src/abt/evaluation/checks.py" = ["S307"]
+
+# Cyclomatic-complexity (C901) baseline debt at max-complexity=10 — pre-existing at time
+# of enforcement (see PR splitting src/abt/project.py). New/modified code is held to the
+# limit; these are grandfathered until refactored.
+"src/abt/adapters/email/__init__.py" = ["C901"]
+"src/abt/artifacts/compile_workflow/phase_finalize.py" = ["C901"]
+"src/abt/artifacts/context_workflow.py" = ["C901"]
+"src/abt/artifacts/discovery.py" = ["C901"]
+"src/abt/artifacts/partial_parse.py" = ["C901"]
+"src/abt/checkpoint/backends/dynamodb.py" = ["C901"]
+"src/abt/checkpoint/spec.py" = ["C901"]
+"src/abt/cli/_flags.py" = ["C901"]
+"src/abt/cli/init.py" = ["C901"]
+"src/abt/cli/list.py" = ["C901"]
+"src/abt/cli/run.py" = ["C901"]
+"src/abt/commands/clean.py" = ["C901"]
+"src/abt/commands/dispatch_run/workflow_phase.py" = ["C901"]
+"src/abt/commands/flags.py" = ["C901"]
+"src/abt/commands/graph_render.py" = ["C901"]
+"src/abt/commands/publish.py" = ["C901"]
+"src/abt/context/jinja_refs.py" = ["C901"]
+"src/abt/core/orchestrator/agent_run.py" = ["C901"]
+"src/abt/core/orchestrator/workflow_executor/execute.py" = ["C901"]
+"src/abt/core/orchestrator/workflow_executor/static_classification.py" = ["C901"]
+"src/abt/exposures/dispatcher.py" = ["C901"]
+"src/abt/infra/approvals/registry.py" = ["C901"]
+"src/abt/infra/approvals/resource.py" = ["C901"]
+"src/abt/infra/approvals/resume/finalize.py" = ["C901"]
+"src/abt/infra/approvals/resume/orchestrator.py" = ["C901"]
+"src/abt/infra/llm/llm_helpers.py" = ["C901"]
+"src/abt/infra/llm/loop_detection_handlers.py" = ["C901"]
+"src/abt/infra/stream_adapter.py" = ["C901"]
+"src/abt/integrations/databricks/jobs.py" = ["C901"]
+"src/abt/integrations/databricks/notebooks.py" = ["C901"]
+"src/abt/integrations/databricks/queries.py" = ["C901"]
+"src/abt/integrations/slack/channel_digest.py" = ["C901"]
+"src/abt/integrations/slack/search.py" = ["C901"]
+"src/abt/loom/remote_tool.py" = ["C901"]
+"src/abt/loom/resolver.py" = ["C901"]
+"src/abt/mcps/json_loader.py" = ["C901"]
+"src/abt/mcps/tool_loader.py" = ["C901"]
+"src/abt/packages/spec.py" = ["C901"]
+"src/abt/packages/validation.py" = ["C901"]
+"src/abt/workflows/__init__.py" = ["C901"]
+"src/abt/workflows/desugar.py" = ["C901"]
+"src/abt/profiles/env_loader.py" = ["C901"]
+"src/abt/retrievers/discovery.py" = ["C901"]
+"src/abt/runner/cli_args.py" = ["C901"]
+"src/abt/runtime/agent_build/agent_config.py" = ["C901"]
+"src/abt/runtime/agent_build/background_subagent_middleware.py" = ["C901"]
+"src/abt/runtime/agent_build/delegation_graph.py" = ["C901"]
+"src/abt/runtime/agent_node.py" = ["C901"]
+"src/abt/runtime/contract_resolver.py" = ["C901"]
+"src/abt/runtime/few_shot_parser.py" = ["C901"]
+"src/abt/serve/routes.py" = ["C901"]
+"src/abt/skills/paths.py" = ["C901"]
+"src/abt/skills/vanilla_middleware.py" = ["C901"]
+"src/abt/testing/loader.py" = ["C901"]
+"src/abt/testing/runner.py" = ["C901"]
+"src/abt/testing/schema_loader.py" = ["C901"]
+"src/abt/watch/dispatcher.py" = ["C901"]
+"src/abt/watch/http_app.py" = ["C901"]
+"src/abt/watch/runner.py" = ["C901"]
+"src/abt/watch/sources/cron.py" = ["C901"]
+"src/abt/watch/sources/jira.py" = ["C901"]
+"src/abt/watch/worker.py" = ["C901"]
+
+[tool.ruff.lint.isort]
+# Project import name is ``abt`` (``abt-core`` on PyPI). Without this, Ruff may treat
+# ``abt`` as third-party when the checkout directory is not named like the package
+# (e.g. some CI workspaces), producing spurious I001 on ``from abt...`` imports.
+known-first-party = ["abt"]
+
+# ── import-linter layering contracts ─────────────────────────────────────────
+[tool.importlinter]
+root_packages = ["abt"]
+include_external_packages = false
+
+[[tool.importlinter.contracts]]
+name = "contracts has no abt deps"
+type = "forbidden"
+source_modules = ["abt.contracts"]
+forbidden_modules = [
+    "abt.cli",
+    "abt.commands",
+    "abt.runner",
+    "abt.runtime",
+    "abt.core",
+    "abt.infra",
+    "abt.adapters",
+    "abt.sdk",
+    "abt.sources",
+    "abt.exposures",
+    "abt.retrievers",
+    "abt.transformers",
+    "abt.context",
+    "abt.artifacts",
+    "abt.output",
+    "abt.serve",
+    "abt.mcps",
+    "abt.doctor",
+    "abt.testing",
+    "abt.skills",
+    "abt.profiles",
+    "abt.packages",
+    "abt.project",
+    "abt.runtime_context",
+    "abt.bench",
+    "abt.bootstrap",
+    "abt.checkpoint",
+    "abt.docs",
+    "abt.evaluation",
+    "abt.exceptions",
+    "abt.include",
+    "abt.integrations",
+    "abt.io_gating",
+    "abt.io_models",
+    "abt.llm_providers",
+    "abt.log",
+    "abt.loom",
+    "abt.manifest_agent_filters",
+    "abt.middleware",
+    "abt.project_root",
+    "abt.publish",
+    "abt.secrets",
+    "abt.selector",
+    "abt.site",
+    "abt.template_vars",
+    "abt.triggers",
+    "abt.watch",
+    "abt.workflows",
+]
+
+[[tool.importlinter.contracts]]
+name = "domain does not import presentation"
+type = "forbidden"
+source_modules = [
+    "abt.core",
+    "abt.runtime",
+    "abt.artifacts",
+]
+forbidden_modules = [
+    "abt.cli",
+    "abt.commands",
+    "abt.runner",
+    "abt.adapters",
+]
+
+[[tool.importlinter.contracts]]
+name = "commands does not import cli"
+type = "forbidden"
+source_modules = ["abt.commands"]
+forbidden_modules = ["abt.cli"]
+
+[[tool.importlinter.contracts]]
+name = "artifacts does not import sdk"
+type = "forbidden"
+source_modules = ["abt.artifacts"]
+forbidden_modules = ["abt.sdk"]
+
+[[tool.importlinter.contracts]]
+name = "compile_workflow does not import the compile.py entry point"
+type = "forbidden"
+source_modules = ["abt.artifacts.compile_workflow"]
+forbidden_modules = ["abt.artifacts.compile"]
+
+[[tool.importlinter.contracts]]
+name = "infra has no upward deps"
+type = "forbidden"
+source_modules = ["abt.infra"]
+forbidden_modules = [
+    "abt.project",
+    "abt.runtime_context",
+    "abt.context",
+    "abt.core",
+    "abt.runtime",
+    "abt.commands",
+    "abt.cli",
+    "abt.adapters",
+    "abt.exposures",
+    "abt.sources",
+    "abt.retrievers",
+    "abt.transformers",
+    "abt.artifacts",
+    "abt.output",
+    "abt.serve",
+    "abt.mcps",
+    "abt.doctor",
+    "abt.testing",
+    "abt.runner",
+    "abt.sdk",
+]
+
+[[tool.importlinter.contracts]]
+name = "runtime does not import core"
+type = "forbidden"
+source_modules = ["abt.runtime"]
+forbidden_modules = ["abt.core"]
+
+[[tool.importlinter.contracts]]
+name = "abt test does not import abt bench (both build on abt.evaluation)"
+type = "forbidden"
+source_modules = ["abt.testing"]
+forbidden_modules = ["abt.bench"]
+# Indirect paths through the manifest (abt.artifacts -> abt.bench.models) are fine.
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "abt bench does not import abt test (both build on abt.evaluation)"
+type = "forbidden"
+source_modules = ["abt.bench"]
+forbidden_modules = ["abt.testing"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "evaluation is below testing, bench and the CLI"
+type = "forbidden"
+source_modules = ["abt.evaluation"]
+forbidden_modules = ["abt.testing", "abt.bench", "abt.cli", "abt.commands", "abt.runner"]
+# Indirect paths through the manifest (abt.artifacts -> abt.bench.models) are fine.
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "testing does not import cli"
+type = "forbidden"
+source_modules = ["abt.testing"]
+forbidden_modules = ["abt.cli"]

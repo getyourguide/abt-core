@@ -1,0 +1,9 @@
+# Copy to profiles.yaml (gitignored). The tests that compile this project bring their own profile.
+example:
+  target: dev
+  outputs:
+    dev:
+      model_id: anthropic:claude-haiku-4-5
+      credentials:
+        anthropic:
+          api_key: "{{ env_var('ANTHROPIC_API_KEY') }}"

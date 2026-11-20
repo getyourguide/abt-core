@@ -1,0 +1,14 @@
+name: slack_thread
+type: slack_thread
+description: Fetch full Slack thread context for E2E validation
+credentials: slack
+tags:
+  - slack
+  - e2e
+config:
+  channel_id: "{{ var('channel_id') }}"
+  thread_ts: "{{ var('thread_ts') }}"
+  max_messages: 50
+freshness:
+  on_missing_vars: error
+  on_missing_credentials: error

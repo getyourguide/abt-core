@@ -1,0 +1,31 @@
+# Agent schema YAML — co-locates properties + tests with agent definitions (agents/ feature).
+agents:
+  - name: model-leaf
+    description: Leaf model specialized in Brazilian culture (samba).
+    model_id: bedrock_converse:eu.anthropic.claude-haiku-4-5-20251001-v1:0
+    tests:
+      - name: schema_samba_check
+        prompt: "What is the most famous music style from Brazil? Reply in one sentence."
+        says: [mentions samba or Brazilian music, is one short sentence]
+      - name: schema_budget_check
+        prompt: "Say hello in one word."
+        says: [is a single greeting word]
+        max_tokens: 50000
+        max_seconds: 30
+
+  - name: model-chain
+    description: Sequential chain model — formats model-leaf output for Slack with emojis.
+    # `abt test` always wires a suite's agent's full `subagents:` tree (unbounded, matching `abt run`),
+    # so model-leaf runs as model-chain's delegate here too.
+    tests:
+      - name: schema_chain_slack_format
+        prompt: "Ask about Brazil in one sentence."
+        says: [has at least one emoji, mentions samba or Brazil]
+
+  - name: airflow-readme-github
+    description: Smoke — GitHub context README for apache/airflow.
+    model_id: bedrock_converse:eu.anthropic.claude-haiku-4-5-20251001-v1:0
+
+  - name: confluence-remote-airflow-pipelines
+    description: Smoke — Confluence context page Building remote airflow pipelines (DA).
+    model_id: bedrock_converse:eu.anthropic.claude-haiku-4-5-20251001-v1:0

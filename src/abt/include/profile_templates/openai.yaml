@@ -1,0 +1,9 @@
+prompts:
+  model_id:
+    type: string
+    hint: "OpenAI model ID"
+    default: "gpt-4.1-mini"
+  env_var_name:
+    type: string
+    hint: "Environment variable that holds your OpenAI API key"
+    default: "OPENAI_API_KEY"

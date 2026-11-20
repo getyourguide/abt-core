@@ -1,0 +1,4 @@
+name: transformer_json_smoke_extract
+type: json_extract
+config:
+  schema_file: schemas/transformer_smoke_obj.schema.json

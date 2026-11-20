@@ -1,0 +1,6 @@
+description: Read a Jira issue, triage it, then comment and transition it.
+trigger:
+  jira_new_issue:
+    vars:
+      issue_key: "{{ event.scope_id }}"
+steps: [jira_issue, triage_issue, issue-triager, jira_triage]

@@ -1,0 +1,145 @@
+site_name: abt
+site_description: Build AI agents with YAML frontmatter and Markdown
+site_url: https://getyourguide.github.io/abt-core
+
+repo_url: https://github.com/getyourguide/abt-core
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.expand
+    - navigation.indexes
+    - navigation.footer
+    - navigation.tabs
+    - navigation.top
+    - content.code.copy
+    - content.tabs.link
+    - search.suggest
+    - search.highlight
+    - toc.follow
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+plugins:
+  - search
+
+markdown_extensions:
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - admonition
+  - pymdownx.details
+  - pymdownx.tabbed:
+      alternate_style: true
+  - attr_list
+  - md_in_html
+
+docs_dir: docs
+
+# Broken anchors are logged at INFO by default, so `--strict` let a dead link through.
+validation:
+  anchors: warn
+
+nav:
+  - Home: index.md
+  - Getting started:
+    - getting-started/index.md
+    - Installation: getting-started/installation.md
+    - "Quickstart: first agent": getting-started/quickstart.md
+    - "The intermediate template": getting-started/intermediate-template.md
+    - Key concepts: getting-started/key-concepts.md
+    - Templates:
+      - samples/index.md
+      - "Hello World": samples/hello-world.md
+      - "Content Review Workflow": samples/content-review.md
+      - "Incident Response": samples/incident-workflow.md
+  - Build:
+    - build/index.md
+    - Agents: build/agents.md
+    - Workflows: build/workflows.md
+    - "Subagents": build/subagents.md
+    - Selectors: build/selectors.md
+    - Context: build/context.md
+    - Context methods: build/context-methods.md
+    - Tools: build/tools.md
+    - MCP integrations: build/mcps.md
+    - Skills: build/skills.md
+    - Sources: build/sources.md
+    - Exposures: build/exposures.md
+    - Retrievers: build/retrievers.md
+    - Transformers: build/transformers.md
+    - Prompt transforms: build/prompt-transforms.md
+    - Triggers: build/triggers.md
+    - "Approvals (experimental)": build/approvals.md
+    - "Approvals: writing a provider (experimental)": build/approvals-authoring.md
+    - Testing: build/testing.md
+    - Benchmarks: build/benchmarks.md
+    - Checkpointing: build/checkpointing.md
+    - "Checkpoint backends": build/checkpointing-backends.md
+    - "Preflight checks": build/debug.md
+    - Agent health checks: build/doctor.md
+    - Handlers: build/handlers.md
+  - Guides:
+    - guides/index.md
+    - "Your first workflow": guides/your-first-workflow.md
+    - "RAG agent": guides/rag-agent.md
+    - "Multi-agent workflows": guides/multi-agent-workflows.md
+    - "Slack integration": guides/slack-integration.md
+    - "Structured outputs": guides/structured-outputs.md
+    - "CI/CD with abt": guides/ci-cd.md
+    - "Python SDK usage": guides/using-the-sdk.md
+    - "Stateless runs": guides/stateless-runs.md
+    - "Project flags: guide": guides/project-flags.md
+    - "abt watch": guides/watch.md
+    - "abt chat": guides/chat.md
+    - "Deploying to Kubernetes": guides/deploying-to-kubernetes.md
+    - Observability: guides/observability.md
+    - "Loop detection": guides/loop-detection.md
+    - Retries: guides/retries.md
+    - Middleware: guides/middleware.md
+    - "Rubric middleware": guides/rubric-middleware.md
+    - "Cross-project composition (loom)": guides/loom.md
+    - "Publishing manifests": guides/publish.md
+    - "Context compaction (experimental)": guides/compaction.md
+    - "Message collapse (experimental)": guides/collapse.md
+    - "Code interpreter (experimental)": guides/code-interpreter.md
+  - Reference:
+    - reference/index.md
+    - CLI: reference/cli.md
+    - "CLI (advanced)": reference/cli-advanced.md
+    - "Watch reference": reference/watch.md
+    - Performance: reference/performance.md
+    - Configuration: reference/configuration.md
+    - "Run artifacts": reference/run-artifacts.md
+    - "Errors and exit codes": reference/errors-and-exit-codes.md
+    - "Config precedence": reference/config-precedence.md
+    - "Project flags: reference": reference/flags.md
+    - Environment variables: reference/env-vars.md
+    - "Jinja & template variables": reference/jinja-variables.md
+    - "Python SDK": reference/sdk-api.md
+    - "Inline profiles": reference/sdk-inline-profiles.md
+    - "abt.yaml schema": reference/project-schema.md
+    - Packages: reference/packages.md
+    - "git-tools": reference/git-tools.md
+    - "gh-tools": reference/gh-tools.md
+    - "atlassian-tools": reference/atlassian-tools.md
+    - "slack-tools": reference/slack-tools.md
+    - "databricks-tools": reference/databricks-tools.md
+    - "datadog-tools": reference/datadog-tools.md
+  - Project:
+    - "Advanced: manifest and compile": project/advanced.md
+    - "Extending abt (plugins)": project/extending.md
+    - "Plugin examples": build/examples/abt_plugin_examples/README.md
+    - Contributing: project/contributing.md

@@ -1,0 +1,11 @@
+profile: test-judges
+
+paths:
+  agents: agents
+  contracts: contracts
+  tests: tests
+
+config:
+  testing:
+    # Judge for `says` and `golden`. Delete this block to judge with the profile's model.
+    judge_model_id: anthropic:claude-haiku-4-5

@@ -1,0 +1,6 @@
+packages:
+  - local: ../../packages/abt-git-tools
+  - local: ../../packages/abt-gh-tools
+  - local: ../../packages/abt-atlassian-tools
+  - local: ../../packages/abt-slack-tools
+  - local: ../../packages/abt-databricks-tools

@@ -1,0 +1,7 @@
+description: Minimal workflow hosting the slack_thread source node for e2e-slack-investigator.md.
+edges:
+  - [START, slack_thread]
+  - [slack_thread, e2e_slack_roundtrip]
+  - [e2e_slack_roundtrip, e2e-slack-investigator]
+  - [e2e-slack-investigator, slack_reply]
+  - [slack_reply, END]

@@ -1,0 +1,9 @@
+prompts:
+  model_id:
+    type: string
+    hint: "Anthropic model ID"
+    default: "claude-haiku-5-5"
+  env_var_name:
+    type: string
+    hint: "Environment variable that holds your Anthropic API key"
+    default: "ANTHROPIC_API_KEY"

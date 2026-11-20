@@ -1,0 +1,5 @@
+name: transform_smoke_web_context
+type: web_search
+prompt_transform: llm_rewrite
+config:
+  max_results: 3

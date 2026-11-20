@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="__CSP__">
+<meta name="abt-docs-build" content="__BUILD_ID__">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>abt docs</title>
+<style>
+__INLINE_CSS__
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to content</a>
+<div id="chat-offline-banner" class="chat-offline-banner" hidden role="status">
+  Chat needs a local server. Run <code>abt docs serve</code> (install <code>abt-core[serve]</code> if needed).
+</div>
+
+<!-- ── TOP NAVIGATION ── -->
+<nav id="topnav" aria-label="Primary">
+  <div class="brand">
+    __BRAND_LOGO_HTML__
+  </div>
+  <div class="tab-btn-row" role="tablist" aria-label="Documentation sections">
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="overview" onclick="showTab('overview', this)">Overview</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="agents" onclick="showTab('agents', this)">Lineage</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="catalog" onclick="showTab('catalog', this)">Catalog</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="resources" onclick="showTab('resources', this)">Resources</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="integrations" onclick="showTab('integrations', this)">Integrations</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="lifecycle" onclick="showTab('lifecycle', this)">Lifecycle</button>
+  </div>
+  <div id="top-right-meta">
+    <button type="button" class="theme-toggle" id="theme-toggle" title="Toggle light/dark theme" aria-label="Toggle theme">Theme</button>
+    <button type="button" class="palette-trigger" id="palette-trigger" title="Search (⌘K)" aria-label="Open command palette">⌘K</button>
+    <span class="topnav-generated-wrap">Generated <span id="global-generated-at"></span> · <span id="global-build" title="abt version and docs UI build"></span></span>
+  </div>
+</nav>
+
+<main id="main-content">
+
+<!-- ── OVERVIEW ── -->
+<div id="overview-pane" class="tab-pane active" role="tabpanel" aria-labelledby="tab-overview" data-tab-panel="overview">
+  <div class="overview-wrap">
+    <h1 class="overview-title" id="overview-project-name">abt project</h1>
+    <p class="overview-sub">Catalog generated <span id="overview-generated-at"></span></p>
+<div class="overview-stats" id="overview-stats"></div>
+    <div class="overview-links">
+      <button type="button" class="overview-link-btn" onclick="navigateHash('lineage')">Open Lineage</button>
+      <button type="button" class="overview-link-btn" onclick="navigateHash('catalog')">Open Catalog</button>
+      <button type="button" class="overview-link-btn" onclick="toggleAssistantDrawer(true)">Ask assistant</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── LINEAGE ── -->
+<div id="agents-pane" class="tab-pane" role="tabpanel" data-tab-panel="agents">
+  <div class="lineage-main-row">
+  <div class="lineage-center-wrap">
+  <div id="lineage-agents-panel" class="lineage-subpanel active" role="tabpanel" data-lineage-subpanel="agents">
+  <div id="graph-container">
+    <!-- Top bar: search (left, flex-1) + toolbar (right) in normal document flow -->
+    <div id="graph-top-bar">
+      <div id="graph-workflow-picker" class="wf-combo">
+        <input id="graph-workflow-filter" class="wf-combo-input" type="text" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="graph-workflow-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" title="Workflow shown in the graph. Open the list to switch, or type to narrow it." aria-label="Workflow shown in the graph" />
+        <button type="button" class="wf-combo-toggle" tabindex="-1" aria-hidden="true">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5l3 3 3-3"/></svg>
+        </button>
+        <ul id="graph-workflow-list" class="wf-combo-list" role="listbox" aria-label="Workflows" tabindex="-1" hidden></ul>
+      </div>
+      <div id="graph-search-bar">
+        <span id="graph-search-icon">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="6.5" cy="6.5" r="4.5"/><line x1="10.5" y1="10.5" x2="14" y2="14"/>
+          </svg>
+        </span>
+        <input id="graph-search-input" type="text" placeholder="name, +name+, tag:x, kind:tool" title="Match resources by name, tag:x (* and ? are wildcards) or kind:tool. Separate terms with spaces to add their matches, and start a term with - to remove its matches. A + before a name adds what feeds it, a + after adds what it feeds, and a number limits the levels: +name, name+, 2+name+1." aria-label="Filter Lineage resources" aria-invalid="false" />
+        <button type="button" id="graph-search-clear" title="Clear search" onclick="clearGraphSearch()">×</button>
+        <span id="graph-search-hint"></span>
+      </div>
+      <div class="graph-agent-layers workflow-graph-layers" aria-label="Graph layers" id="ag-layers-bar">
+        <label class="layer-chk"><input type="checkbox" id="ag-layer-context" /> Context</label>
+        <label class="layer-chk"><input type="checkbox" id="ag-layer-mcp" /> MCPs</label>
+        <label class="layer-chk"><input type="checkbox" id="ag-layer-tools" /> Tools</label>
+        <label class="layer-chk"><input type="checkbox" id="ag-layer-skills" /> Skills</label>
+        <label class="layer-chk"><input type="checkbox" id="ag-layer-sources" /> Sources</label>
+        <label class="layer-chk"><input type="checkbox" id="ag-layer-exposures" /> Exposures</label>
+        <label class="layer-chk"><input type="checkbox" id="ag-layer-triggers" /> Triggers</label>
+        <label class="layer-chk"><input type="checkbox" id="ag-layer-approvals" /> Approvals</label>
+        <label class="layer-chk"><input type="checkbox" id="ag-layer-subagents" checked /> Subagents</label>
+      </div>
+      <div id="graph-toolbar">
+        <button type="button" onclick="cyFit()" title="Fit view" class="toolbar-primary">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 5V2h3M12 2h3v3M15 11v3h-3M4 14H1v-3"/>
+          </svg>
+          <span>Fit view</span>
+        </button>
+        <button type="button" onclick="cyZoomIn()" title="Zoom in">+</button>
+        <button type="button" onclick="cyZoomOut()" title="Zoom out">−</button>
+      </div>
+    </div>
+    <!-- Canvas area: legend + tooltip overlap the graph -->
+    <div id="cy-wrap">
+      <div id="cy"></div>
+      <div id="graph-legend">
+        <div class="legend-item"><span class="legend-swatch mode-agent"></span>Agents</div>
+        <div class="legend-item legend-item-subagent"><span class="legend-swatch mode-subagent"></span>Subagents</div>
+        <div class="legend-item legend-item-context" hidden><span class="legend-swatch mode-context"></span>Context</div>
+        <div class="legend-item legend-item-mcp" hidden><span class="legend-swatch mode-mcp"></span>MCP</div>
+        <div class="legend-item legend-item-tool" hidden><span class="legend-swatch mode-tool"></span>Tool</div>
+        <div class="legend-item legend-item-skill" hidden><span class="legend-swatch mode-skill"></span>Skill</div>
+        <div class="legend-item legend-item-source" hidden><span class="legend-swatch mode-source"></span>Source</div>
+        <div class="legend-item legend-item-exposure" hidden><span class="legend-swatch mode-exposure"></span>Exposure</div>
+        <div class="legend-item legend-item-prompt"><span class="legend-swatch mode-prompt"></span>Prompt</div>
+        <div class="legend-item legend-item-trigger" hidden><span class="legend-swatch mode-trigger"></span>Trigger</div>
+        <div class="legend-item legend-item-approval" hidden><span class="legend-swatch mode-approval_gate"></span>Approval gate</div>
+      </div>
+      <div id="graph-no-match" role="status" hidden></div>
+      <div id="graph-tooltip" class="graph-tooltip" hidden></div>
+    </div>
+  </div>
+  </div>
+  </div>
+  <aside id="detail-panel">
+    <div id="detail-header">
+      <span id="detail-title">Agent Details</span>
+      <button type="button" id="detail-close" onclick="closeDetailPanel()" title="Close">×</button>
+    </div>
+    <div id="detail-content"><span class="empty">Click a node to view details — agents, sources, exposures, triggers, and context.</span></div>
+  </aside>
+  </div>
+</div>
+
+<!-- ── CATALOG (workflows + agents) ── -->
+<div id="catalog-pane" class="tab-pane" role="tabpanel" data-tab-panel="catalog">
+  <div class="split-catalogue">
+    <button type="button" id="build-sidebar-toggle" class="catalogue-sidebar-toggle build-sidebar-toggle-float" aria-expanded="true" title="Hide resource list">◀</button>
+    <aside class="catalogue-sidebar" aria-label="Catalog resource list">
+      <input class="catalogue-sidebar-search" type="search" id="workflows-sidebar-search" placeholder="Filter catalog…" aria-label="Filter catalog resources" oninput="filterWorkflowSidebar()" />
+      <ul class="catalogue-sidebar-list" id="workflows-sidebar-list" role="listbox"></ul>
+    </aside>
+    <div class="catalogue-main">
+      <div class="catalogue-header">
+        <h2 id="build-header-title">Catalog · Workflows</h2>
+        <div class="workflows-header-actions">
+          <div class="resource-kind-toggle" role="tablist" aria-label="Resource type">
+            <button type="button" class="resource-kind-btn active" data-resource-kind="workflow" role="tab">Workflow</button>
+            <button type="button" class="resource-kind-btn" data-resource-kind="agent" role="tab">Agent</button>
+          </div>
+          <span class="catalogue-count" id="workflows-count"></span>
+        </div>
+      </div>
+      <div id="workflows-body"><span class="empty">No workflows found.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── SKILLS ── -->
+<!-- ── RESOURCES (Skills + Context) ── -->
+<div id="resources-pane" class="tab-pane" role="tabpanel" data-tab-panel="resources">
+  <div class="lineage-subtabs" role="tablist" aria-label="Resources view">
+    <button type="button" class="lineage-subtab active" role="tab" aria-selected="true" data-resources-subtab="skills" onclick="switchResourcesSubtab('skills', this)">Skills</button>
+    <button type="button" class="lineage-subtab" role="tab" aria-selected="false" data-resources-subtab="contexts" onclick="switchResourcesSubtab('contexts', this)">Context</button>
+  </div>
+  <div id="resources-skills-panel" class="lineage-subpanel active" role="tabpanel" data-resources-subpanel="skills">
+    <div id="skills-pane" class="embedded-catalogue-pane">
+      <div class="split-catalogue">
+        <aside class="catalogue-sidebar" aria-label="Skills list">
+          <input class="catalogue-sidebar-search" type="search" id="skills-sidebar-search" placeholder="Filter skills…" aria-label="Filter skills" oninput="filterSkillsSidebar()" />
+          <ul class="catalogue-sidebar-list" id="skills-sidebar-list" role="listbox"></ul>
+        </aside>
+        <div class="catalogue-main">
+          <div class="catalogue-header">
+            <h2>Skills</h2>
+            <span class="catalogue-count" id="skills-count"></span>
+          </div>
+          <div id="skills-body"><span class="empty">Select a skill from the list.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="resources-contexts-panel" class="lineage-subpanel" role="tabpanel" data-resources-subpanel="contexts">
+    <div id="contexts-pane" class="embedded-catalogue-pane">
+      <div class="split-catalogue">
+        <aside class="catalogue-sidebar" aria-label="Context list">
+          <input class="catalogue-sidebar-search" type="search" id="contexts-sidebar-search" placeholder="Filter context…" aria-label="Filter context" oninput="filterContextSidebar()" />
+          <ul class="catalogue-sidebar-list" id="contexts-sidebar-list" role="listbox"></ul>
+        </aside>
+        <div class="catalogue-main">
+          <div class="catalogue-header">
+            <h2>Context</h2>
+            <span class="catalogue-count" id="contexts-tab-count"></span>
+          </div>
+          <div id="contexts-context-body"><span class="empty">Select a context resource from the list.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── INTEGRATIONS (MCPs + Tools + Middleware) ── -->
+<div id="integrations-pane" class="tab-pane" role="tabpanel" data-tab-panel="integrations">
+  <div class="lineage-subtabs" role="tablist" aria-label="Integrations view">
+    <button type="button" class="lineage-subtab active" role="tab" aria-selected="true" data-integrations-subtab="mcps" onclick="switchIntegrationsSubtab('mcps', this)">MCPs</button>
+    <button type="button" class="lineage-subtab" role="tab" aria-selected="false" data-integrations-subtab="tools" onclick="switchIntegrationsSubtab('tools', this)">Tools</button>
+    <button type="button" class="lineage-subtab" role="tab" aria-selected="false" data-integrations-subtab="middleware" onclick="switchIntegrationsSubtab('middleware', this)">Middleware</button>
+  </div>
+  <div id="integrations-mcps-panel" class="lineage-subpanel active" role="tabpanel" data-integrations-subpanel="mcps">
+    <div id="mcps-pane" class="embedded-catalogue-pane">
+      <div class="split-catalogue">
+        <aside class="catalogue-sidebar" aria-label="MCP sources list">
+          <input class="catalogue-sidebar-search" type="search" id="mcps-sidebar-search" placeholder="Filter MCPs…" aria-label="Filter MCPs" oninput="filterMcpsSidebar()" />
+          <ul class="catalogue-sidebar-list" id="mcps-sidebar-list" role="listbox"></ul>
+        </aside>
+        <div class="catalogue-main">
+          <div class="catalogue-header">
+            <h2>MCPs</h2>
+            <span class="catalogue-count" id="mcps-count"></span>
+          </div>
+          <div id="mcps-body"><span class="empty">Select an MCP source from the list.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="integrations-tools-panel" class="lineage-subpanel" role="tabpanel" data-integrations-subpanel="tools">
+    <div id="tools-pane" class="embedded-catalogue-pane">
+      <div class="split-catalogue">
+        <aside class="catalogue-sidebar" aria-label="Tools list">
+          <input class="catalogue-sidebar-search" type="search" id="tools-sidebar-search" placeholder="Filter tools…" aria-label="Filter tools" oninput="filterToolsSidebar()" />
+          <ul class="catalogue-sidebar-list" id="tools-sidebar-list" role="listbox"></ul>
+        </aside>
+        <div class="catalogue-main">
+          <div class="catalogue-header">
+            <h2>Tools</h2>
+            <span class="catalogue-count" id="tools-count"></span>
+          </div>
+          <div id="tools-body"><span class="empty">Select a tool from the list.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="integrations-middleware-panel" class="lineage-subpanel" role="tabpanel" data-integrations-subpanel="middleware">
+    <div id="middleware-pane" class="embedded-catalogue-pane">
+      <div class="split-catalogue">
+        <aside class="catalogue-sidebar" aria-label="Middleware list">
+          <input class="catalogue-sidebar-search" type="search" id="middleware-sidebar-search" placeholder="Filter middleware…" aria-label="Filter middleware" oninput="filterMiddlewareSidebar()" />
+          <ul class="catalogue-sidebar-list" id="middleware-sidebar-list" role="listbox"></ul>
+        </aside>
+        <div class="catalogue-main">
+          <div class="catalogue-header">
+            <h2>Middleware</h2>
+            <span class="catalogue-count" id="middleware-tab-count"></span>
+          </div>
+          <div id="middleware-body"><span class="empty">Select a middleware from the list.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── LIFECYCLE (Handlers) ── -->
+<div id="lifecycle-pane" class="tab-pane" role="tabpanel" data-tab-panel="lifecycle">
+  <div id="handlers-pane" class="embedded-catalogue-pane">
+    <div class="split-catalogue">
+      <aside class="catalogue-sidebar" aria-label="Handlers list">
+        <input class="catalogue-sidebar-search" type="search" id="handlers-sidebar-search" placeholder="Filter handlers…" aria-label="Filter handlers" oninput="filterHandlersSidebar()" />
+        <ul class="catalogue-sidebar-list" id="handlers-sidebar-list" role="listbox"></ul>
+      </aside>
+      <div class="catalogue-main">
+        <div class="catalogue-header">
+          <h2>Handlers</h2>
+          <span class="catalogue-count" id="handlers-tab-count"></span>
+        </div>
+        <div id="handlers-body"><span class="empty">Select a handler from the list.</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- ── ASSISTANT FAB + DRAWER ── -->
+<button type="button" id="assistant-fab" class="assistant-fab" title="Ask assistant" aria-label="Open AI assistant">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+  </svg>
+</button>
+
+<aside id="assistant-drawer" class="assistant-drawer" aria-label="AI Assistant">
+  <div class="assistant-drawer-header">
+    <span class="assistant-drawer-title">Assistant</span>
+    <button type="button" id="assistant-drawer-close" class="assistant-drawer-close" title="Close (Esc)" aria-label="Close assistant">×</button>
+  </div>
+  <div class="assistant-conv-section">
+    <div class="assistant-conv-top">
+      <button type="button" class="chat-new-btn" id="chat-new-btn" title="Start a conversation with a specific agent (upstream depth walks manifest activates parents)">+ Agent chat</button>
+    </div>
+    <ul class="chat-conv-list" id="chat-conv-list" role="list"></ul>
+  </div>
+  <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+  <div class="chat-mode-bar" id="chat-mode-bar">
+    <span class="chat-mode-label">Chatting with: <strong id="chat-mode-name">Docs assistant</strong></span>
+    <button type="button" class="chat-mode-change-btn" id="chat-mode-change-btn" title="Use a specific agent; upstream depth follows manifest activates parents">Use an agent</button>
+  </div>
+  <div class="chat-input-area" id="chat-input-wrap">
+    <label class="visually-hidden" for="chat-input">Message</label>
+    <textarea id="chat-input" rows="2" placeholder="Message…" aria-label="Chat message"></textarea>
+    <button type="button" class="chat-send-btn" id="chat-send-btn">Send</button>
+  </div>
+  <p class="chat-hint" id="chat-hint"></p>
+</aside>
+
+<div id="command-palette" class="command-palette" hidden role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="palette-backdrop" onclick="closePalette()"></div>
+  <div class="palette-panel">
+    <input type="search" id="palette-input" class="palette-input" placeholder="Jump to…" autocomplete="off" aria-label="Search" />
+    <ul class="palette-results" id="palette-results" role="listbox"></ul>
+  </div>
+</div>
+
+<div id="chat-agent-modal" class="modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="chat-modal-title">
+  <div class="modal-panel">
+    <h2 id="chat-modal-title">New conversation</h2>
+    <p class="modal-desc">Type an agent name, then set how many <code>activates</code> parent levels to include.</p>
+    <label class="modal-field-label" for="chat-agent-input">Agent</label>
+    <input type="text" id="chat-agent-input" class="modal-search" placeholder="Agent name…" list="chat-agent-datalist" autocomplete="off" aria-label="Agent name">
+    <datalist id="chat-agent-datalist"></datalist>
+    <label class="modal-field-label" for="chat-agent-depth" style="margin-top:14px">activates depth <span class="modal-field-hint">(0 = agent only)</span></label>
+    <div class="modal-depth-row">
+      <input type="number" id="chat-agent-depth" class="modal-search modal-depth-input" value="0" min="0" max="10" step="1" aria-label="activates parent depth">
+      <span class="modal-depth-preview" id="chat-depth-preview"></span>
+    </div>
+    <div class="modal-actions">
+      <button type="button" onclick="closeChatAgentModal()">Cancel</button>
+      <button type="button" class="toolbar-primary" id="chat-start-btn">Start</button>
+    </div>
+  </div>
+</div>
+
+<script>window.__ABT_DOCS_DATA__=__DATA_JSON__;</script>
+<script>
+__INLINE_JS__
+</script>
+</body>
+</html>

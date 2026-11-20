@@ -1,0 +1,13 @@
+adhoc_only: true
+name: local_output
+description: Save agent output to a local file for inspection and debugging
+type: local
+tags:
+  - local
+  - smoke
+config:
+  path: "{{ var('output_path', 'target/local_output/debug_log_smoke.md') }}"
+  mode: overwrite
+  makedirs: true
+freshness:
+  on_missing_vars: error

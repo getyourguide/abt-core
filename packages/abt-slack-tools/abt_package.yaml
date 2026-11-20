@@ -1,0 +1,37 @@
+name: abt-slack-tools
+shorthand: slack
+requires-abt-core: ">=0.0.1,<1.0.0"
+description: >
+  SDK-backed Slack tools (slack_search, slack_thread_view, slack_channel_history,
+  slack_post_message) for abt agents.
+defaults:
+  allow_writes: false
+components:
+  search:
+    description: Slack keyword search (channel history scan; workspace search with a user token)
+    access: read
+    tools:
+      - name: slack_search
+        access: read
+        sdk: conversations.history
+  threads:
+    description: Slack thread read
+    access: read
+    tools:
+      - name: slack_thread_view
+        access: read
+        sdk: conversations.replies
+  history:
+    description: Slack channel history read
+    access: read
+    tools:
+      - name: slack_channel_history
+        access: read
+        sdk: conversations.history
+  messaging:
+    description: Slack message post
+    access: write
+    tools:
+      - name: slack_post_message
+        access: write
+        sdk: chat.postMessage

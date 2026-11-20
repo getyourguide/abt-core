@@ -1,0 +1,5 @@
+profile: hello-world
+
+paths:
+  agents: agents
+  tests: tests

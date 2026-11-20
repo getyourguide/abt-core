@@ -1,0 +1,24 @@
+# Smoke: the free checks plus `says` on one agent run.
+# sdk_smoke.py mocks run_agent to return the JSON line below and mocks the LLM judge.
+# Live `abt test`: use the same prompt so the model can echo the JSON (Bedrock/profile required).
+agents:
+  - agent: model-leaf
+    tests:
+      - name: all_assertion_types
+        prompt: >-
+          Reply with exactly this JSON and no other text:
+          {"ok":true,"tag":"sdk-smoke-leaf"}
+        says: [is JSON with ok true and a tag mentioning sdk-smoke]
+        contains: ["sdk-smoke"]
+        matches: ['"ok"\s*:\s*true']
+        json_schema:
+          type: object
+          required: [ok, tag]
+          additionalProperties: true
+          properties:
+            ok:
+              type: boolean
+            tag:
+              type: string
+        python:
+          - re.search(r'"ok"\s*:\s*true', text) and re.search(r'sdk-smoke-leaf', text)

@@ -1,0 +1,108 @@
+name: Unit Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}${{ github.ref_name != github.event.repository.default_branch
+    && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.ref_name != github.event.repository.default_branch }}
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    runs-on: ubuntu-latest
+    # Stub MCP JSON placeholders for tests/fixtures/stress_project (strict validation); no network calls needed.
+    env:
+      GITHUB_MCP_TOKEN: dummy-github-mcp-token-for-integration-tests
+      MONTECARLO_MCP_TOKEN: dummy-montecarlo-mcp-token-for-integration-tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.7"
+          python-version: ${{ matrix.python-version }}
+
+      # stress_project workflows wire web_search; unit tests run
+      # run_manifest_workflow against that tree and hit retrieve(), which needs ddgs.
+      - name: Install dependencies
+        run: uv sync --locked --group dev --extra web-search --extra databricks --extra jira
+        # --extra jira: tests/unit/test_jira_write_wire.py drives the real jira SDK against a
+        # local REST v2 mock. Without the extra it importorskips, so the wire contract
+        # (v2 endpoints, wiki-markup body, basic auth) would silently go unverified.
+
+      - name: Install docs UI test dependencies (jsdom)
+        run: npm ci --prefix src/abt/site
+
+      # Fixture trees use gitignored profiles.yaml; without a project-local file, lookup can
+      # fall through to ~/.abt and raise ProfileError for profile: example.
+      - name: Stub fixture profiles.yaml for CI
+        run: |
+          cp -f tests/fixtures/stress_project/profiles.yaml.example tests/fixtures/stress_project/profiles.yaml
+
+      # Unit tests plus integration tests under coverage. Only hermetic integration tests
+      # are collected (``external_live`` excluded). ``tests/integration/conftest.py`` stubs
+      # MCP discovery; do not include opt-in network tests here.
+      # ``-o addopts=`` clears pyproject's ``-m "not integration"`` so integration-marked
+      # tests in those paths are collected; ``ABT_INTEGRATION_TESTS=1`` un-skips them in conftest.
+      # ``-m "not external_live"`` keeps unit tests (no marker) and skips opt-in network tests only.
+      # Line coverage gate (``coverage.ci.ini``). Branch coverage stays enabled locally via
+      # ``pyproject.toml``; optional observability paths are branch-heavy when disabled.
+      # ``-n 2``: the unit suites are xdist-safe. A fixed count, not ``auto``, keeps memory use
+      # predictable on small runners; ``-n 4`` with coverage starved the runner.
+      # tests/integration runs serially: those tests drive the CLI against shared fixture projects
+      # and write the same ``target/`` directories, so concurrent workers race each other.
+      # Coverage comes from pytest-cov, which merges the xdist workers' data;
+      # ``coverage run -m pytest -n`` silently drops everything the workers execute.
+      # ``--cov-fail-under=0`` turns off the per-invocation gate; the one that counts is the
+      # final ``coverage report`` over the combined data.
+      - name: Unit + integration coverage
+        env:
+          ABT_INTEGRATION_TESTS: "1"
+          COVERAGE_RCFILE: .github/coverage.ci.ini
+        run: |
+          uv run coverage erase
+          uv run pytest tests/unit/ \
+            tests/context/ \
+            tests/runtime/ \
+            tests/test_conversation_store.py \
+            -m "not external_live" \
+            -n 2 --cov --cov-append --cov-report= --cov-fail-under=0 \
+            -v --tb=short -o addopts=
+          uv run pytest tests/integration \
+            -m "not external_live" \
+            --cov --cov-append --cov-report= --cov-fail-under=0 \
+            -v --tb=short -o addopts=
+          # One pytest invocation per package: each ``packages/*/tests`` is an importable
+          # ``tests`` package with its own conftest.py, and collecting two in one session raises
+          # ImportPathMismatchError (pytest can't tell the ``tests.conftest`` modules apart).
+          # ``--cov-append`` adds each run to the same data file for the coverage gate below.
+          for pkg in packages/*/; do
+            uv run pytest "${pkg}tests/" \
+              -m "not external_live" \
+              -n 2 --cov --cov-append --cov-report= --cov-fail-under=0 \
+              -v --tb=short -o addopts=
+          done
+          uv run coverage report --fail-under=80 --skip-empty
+
+      # Same check as Deploy Docs workflow (mkdocs --strict) so broken in-tree links fail on PRs,
+      # not only after merge to main.
+      - name: Docs strict build (dry run)
+        run: |
+          uv sync --locked --group docs
+          uv run --group docs mkdocs build --strict

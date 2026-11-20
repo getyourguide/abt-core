@@ -1,0 +1,70 @@
+# macOS metadata
+.DS_Store
+
+# Python-generated files
+__pycache__/
+*.py[oc]
+/build/
+dist/
+!src/abt/site/dist/
+!src/abt/site/dist/app.js
+wheels/
+*.egg-info
+profiles.yaml
+# Virtual environments
+.venv
+.tmp/
+target/
+# Local secrets / env files
+.env
+.env.*
+!.env.template
+
+# Personal Cursor SDK CLI (uses .env key)
+scripts/cursor_composer.py
+
+# MkDocs build output (repo root only; not src/abt/site)
+/site/
+
+# Generated artifacts (abt docs generate output, etc.)
+# Leading slash anchors to the repo root so src/abt/artifacts/ is NOT ignored.
+/target/
+logs/
+.idea/
+.coverage
+coverage.json
+.cursor
+.serena/
+src/abt/site/node_modules/
+tests/fixtures/stress_project/.abt_packages/
+.abt/studio/
+tests/fixtures/stress_project/.abt/studio/snapshots/
+**/node_modules/
+scripts/prompt.md
+.aider*
+
+# local Claude Code skills / locks (never commit)
+.claude/
+skills-lock.json
+
+# mutmut scratch dir (uvx mutmut run --paths-to-mutate ...)
+mutants/
+
+# superpowers skill plugin scratch dir
+.superpowers/
+
+# abt chat checkpoint db (outside target/ so clean_artifacts_before_cli cannot wipe it)
+.abt/chat/
+
+# Local planning notes (agent-generated specs/plans), never committed
+docs/superpowers/
+
+# Local production-readiness audit trail (not for version control)
+.readiness-audit/
+
+# Local tooling and generated reports (never committed)
+.agents/
+# Fixture and example projects ship skills in .agents/skills; keep them tracked.
+!tests/fixtures/**/.agents/
+!examples/**/.agents/
+architecture-report.html

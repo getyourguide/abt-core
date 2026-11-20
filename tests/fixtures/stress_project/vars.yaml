@@ -1,0 +1,10 @@
+# Project-level variable defaults (dbt 1.12 style).
+# Precedence: vars.yaml < abt.yaml vars: < CLI --vars
+channel_id: ""
+thread_ts: ""
+issue_key: ""
+output_path: "target/local_output/debug_log_smoke.md"
+confluence_space_key: "MOCK"
+confluence_page_title: "testing"
+confluence_parent_path: "Engineering"
+loop_warn_threshold: "4"

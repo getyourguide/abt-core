@@ -1,0 +1,35 @@
+name: Lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}${{ github.ref_name != github.event.repository.default_branch && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.ref_name != github.event.repository.default_branch }}
+
+jobs:
+  lint:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          # Pinned so a new uv release cannot change CI behaviour unannounced; bump deliberately.
+          version: "0.13.7"
+      - run: uv sync --locked --group lint
+      - name: Ruff check
+        run: uv run ruff check src/ tests/ packages/
+      - name: Ruff format check
+        run: uv run ruff format --check src/ tests/ packages/
+      - name: Import-linter
+        run: uv run lint-imports
+      - name: Mypy (contracts + sdk)
+        run: uv run mypy src/abt/contracts src/abt/sdk --strict --follow-imports=silent

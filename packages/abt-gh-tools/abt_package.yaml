@@ -1,0 +1,59 @@
+name: abt-gh-tools
+shorthand: gh
+requires-abt-core: ">=0.0.1,<1.0.0"
+description: >
+  GitHub CLI (gh) tools for cloned repos: pull requests, issues, comments, Actions runs and releases.
+  Requires git_clone first.
+defaults:
+  allow_writes: false
+components:
+  pull_requests:
+    description: Read pull requests and their CI checks; open, update, review and merge them
+    access: read
+    tools:
+      - name: gh_pr_list
+        access: read
+      - name: gh_pr_view
+        access: read
+      - name: gh_pr_diff
+        access: read
+      - name: gh_pr_checks
+        access: read
+      - name: gh_pr_create
+        access: write
+      - name: gh_pr_update
+        access: write
+      - name: gh_pr_review
+        access: write
+      - name: gh_pr_merge
+        access: write
+  issues:
+    description: Read issues; change their title, body or state
+    access: read
+    tools:
+      - name: gh_issue_list
+        access: read
+      - name: gh_issue_view
+        access: read
+      - name: gh_issue_update
+        access: write
+  comments:
+    description: Comment on a pull request or an issue
+    access: write
+    tools:
+      - name: gh_comment
+        access: write
+  actions:
+    description: GitHub Actions workflow runs and their logs
+    access: read
+    tools:
+      - name: gh_run_list
+        access: read
+      - name: gh_run_view
+        access: read
+  releases:
+    description: Releases of the repository
+    access: read
+    tools:
+      - name: gh_release_list
+        access: read
