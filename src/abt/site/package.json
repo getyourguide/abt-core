@@ -12,7 +12,7 @@
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource-variable/outfit": "^5.3.0",
-    "cytoscape": "^3.34.5",
+    "cytoscape": "^3.35.0",
     "cytoscape-dagre": "^4.0.1",
     "dagre": "^0.8.5",
     "dompurify": "^3.4.17",
