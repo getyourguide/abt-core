@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/logo.png" width="175" alt="Agent Build Tool" />
+  <img src="https://raw.githubusercontent.com/getyourguide/abt-core/main/docs/images/logo.png" width="175" alt="Agent Build Tool" />
 </p>
 
 <h1 align="center">abt</h1>
@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/getting-started/quickstart.md">Quickstart</a> ·
-  <a href="docs/index.md">Docs</a> ·
+  <a href="https://github.com/getyourguide/abt-core/blob/main/docs/getting-started/quickstart.md">Quickstart</a> ·
+  <a href="https://github.com/getyourguide/abt-core/blob/main/docs/index.md">Docs</a> ·
   <a href="https://github.com/getyourguide/abt-core/tree/main/examples">Examples</a> ·
   <a href="#contributing">Contributing</a>
 </p>
@@ -19,13 +19,15 @@
 <p align="center">
   <a href="https://github.com/getyourguide/abt-core/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="License"></a>
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white" alt="Python"></a>
-  <a href="docs/index.md"><img src="https://img.shields.io/badge/docs-MkDocs-526CFE?logo=materialformkdocs&logoColor=white" alt="Docs"></a>
+  <a href="https://github.com/getyourguide/abt-core/blob/main/docs/index.md"><img src="https://img.shields.io/badge/docs-MkDocs-526CFE?logo=materialformkdocs&logoColor=white" alt="Docs"></a>
   <img src="https://img.shields.io/badge/status-alpha-orange" alt="Alpha">
 </p>
 
 <p align="center">
-  <img src="assets/flow-dark.gif#gh-dark-mode-only" width="840" alt="Animation: an event in Slack, Jira or GitHub reaches a trigger and starts a run. In the workflow, a source reads the data from the tool, a prompt builds the task, and an agent decides, delegating to subagents and tools whose work converges back into one answer. An exposure then delivers the result to Slack, Jira or GitHub" />
-  <img src="assets/flow-light.gif#gh-light-mode-only" width="840" alt="Animation: an event in Slack, Jira or GitHub reaches a trigger and starts a run. In the workflow, a source reads the data from the tool, a prompt builds the task, and an agent decides, delegating to subagents and tools whose work converges back into one answer. An exposure then delivers the result to Slack, Jira or GitHub" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/getyourguide/abt-core/main/assets/flow-dark.gif">
+    <img src="https://raw.githubusercontent.com/getyourguide/abt-core/main/assets/flow-light.gif" width="840" alt="Animation: an event in Slack, Jira or GitHub reaches a trigger and starts a run. In the workflow, a source reads the data from the tool, a prompt builds the task, and an agent decides, delegating to subagents and tools whose work converges back into one answer. An exposure then delivers the result to Slack, Jira or GitHub" />
+  </picture>
 </p>
 
 *An event comes in, a trigger starts a run, the agent decides, and the result goes out where your team wants.*
@@ -79,8 +81,10 @@ agents:
 You'll need Python 3.12+ and [uv](https://docs.astral.sh/uv/). `compile`, `graph`, `docs generate` and `test --dry-run` never call the model, so you can try those without a key. A key (Anthropic by default, OpenAI, or an AWS profile for Bedrock) only matters once an agent runs.
 
 <p align="center">
-  <img src="assets/demo-dark.gif#gh-dark-mode-only" width="840" alt="Terminal recording: abt init scaffolds a project, an agent is shown as a Markdown file, abt compile passes and then fails with an unknown-agent error after the analyst file is renamed, abt run and abt test call the model, and abt dispatch runs a Slack workflow with a stand-in thread and nothing posted" />
-  <img src="assets/demo-light.gif#gh-light-mode-only" width="840" alt="Terminal recording: abt init scaffolds a project, an agent is shown as a Markdown file, abt compile passes and then fails with an unknown-agent error after the analyst file is renamed, abt run and abt test call the model, and abt dispatch runs a Slack workflow with a stand-in thread and nothing posted" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/getyourguide/abt-core/main/assets/demo-dark.gif">
+    <img src="https://raw.githubusercontent.com/getyourguide/abt-core/main/assets/demo-light.gif" width="840" alt="Terminal recording: abt init scaffolds a project, an agent is shown as a Markdown file, abt compile passes and then fails with an unknown-agent error after the analyst file is renamed, abt run and abt test call the model, and abt dispatch runs a Slack workflow with a stand-in thread and nothing posted" />
+  </picture>
 </p>
 
 
@@ -97,7 +101,7 @@ abt run -s reviewer -p "Review: revenue grew 40%, no citations."   # the reviewe
 abt test                              # every test, LLM judges included
 ```
 
-The [Quickstart](docs/getting-started/quickstart.md) walks through every file, and [Installation](docs/getting-started/installation.md) covers lighter installs. Ready to connect your tools? Keep reading.
+The [Quickstart](https://github.com/getyourguide/abt-core/blob/main/docs/getting-started/quickstart.md) walks through every file, and [Installation](https://github.com/getyourguide/abt-core/blob/main/docs/getting-started/installation.md) covers lighter installs. Ready to connect your tools? Keep reading.
 
 ## Connect agents to the tools you already use
 
@@ -120,20 +124,22 @@ abt dispatch -s summarize_thread --skip-exposures \
   --mock-source slack_thread="Tour cancelled by the supplier, still no refund for my 84 EUR."
 ```
 
-Then switch it on. `abt watch run --all` listens to Slack, Jira or GitHub and runs the workflow on every event. When one process is not enough, split listening from running over Redis and add workers; with `--acks-late`, a worker that dies mid-run hands its job to another. The [watch guide](docs/guides/watch.md) covers scaling, health checks and observability.
+Then switch it on. `abt watch run --all` listens to Slack, Jira or GitHub and runs the workflow on every event. When one process is not enough, split listening from running over Redis and add workers; with `--acks-late`, a worker that dies mid-run hands its job to another. The [watch guide](https://github.com/getyourguide/abt-core/blob/main/docs/guides/watch.md) covers scaling, health checks and observability.
 
 ## Know whether a change made it better
 
 `abt bench` runs the same cases with your changes and without them, then compares quality and token use. Cases bring their own data, so a benchmark needs no access to your tools and posts nothing. Add it to CI and a pull request that makes answers clearly worse fails before it merges.
 
 <p align="center">
-  <img src="assets/bench-dark.png#gh-dark-mode-only" width="840" alt="abt bench report: your changes against main, all 10 cases still pass, quality unchanged, a typical case uses 34% fewer tokens and runs faster" />
-  <img src="assets/bench-light.png#gh-light-mode-only" width="840" alt="abt bench report: your changes against main, all 10 cases still pass, quality unchanged, a typical case uses 34% fewer tokens and runs faster" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/getyourguide/abt-core/main/assets/bench-dark.png">
+    <img src="https://raw.githubusercontent.com/getyourguide/abt-core/main/assets/bench-light.png" width="840" alt="abt bench report: your changes against main, all 10 cases still pass, quality unchanged, a typical case uses 34% fewer tokens and runs faster" />
+  </picture>
 </p>
 
 *What `abt bench` prints for a tighter triage prompt: every case still passes and a typical case spends a third fewer tokens (example numbers).*
 
-Want a cheaper model? Swap it in and the report tells you what it costs in quality before you ship it. [Benchmarks](docs/build/benchmarks.md) explains how to read the report.
+Want a cheaper model? Swap it in and the report tells you what it costs in quality before you ship it. [Benchmarks](https://github.com/getyourguide/abt-core/blob/main/docs/build/benchmarks.md) explains how to read the report.
 
 ## Contributing
 
