@@ -11,7 +11,7 @@ mkdir my-agents && cd my-agents
 uv venv --python 3.13 && source .venv/bin/activate
 ```
 
-`abt-core` is not published on PyPI, so install it from GitHub:
+Install `abt-core` from PyPI:
 
 ```bash
 uv pip install "abt-core[all]"
