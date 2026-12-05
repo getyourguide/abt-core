@@ -89,10 +89,10 @@ async def _run_agent_transformers(
         return rr
     from abt.core.compose import arun_transformers
 
-    transformers = _resolve_agent_transformers(agent, manifest=manifest)
-    if not transformers:
-        return rr
     try:
+        transformers = _resolve_agent_transformers(agent, manifest=manifest)
+        if not transformers:
+            return rr
         new_text = await arun_transformers(
             transformers,
             text=rr.text,

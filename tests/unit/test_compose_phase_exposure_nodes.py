@@ -190,12 +190,18 @@ async def test_exposure_node_dispatcher_does_not_dispatch_when_upstream_exposure
         dispatch_exposure=fake_dispatch_exposure,
     )
     upstream = RunResult(
-        ok=True, text="raw", agent_name="judge", run_id="r1", workspace_run_id="w1", exposures_withheld="gate failed"
+        ok=True,
+        text="raw",
+        agent_name="judge",
+        run_id="r1",
+        workspace_run_id="w1",
+        warning="near limit",
+        exposures_withheld="gate failed",
     )
     result = await dispatcher("slack_digest", upstream)
     assert calls == []
     assert result.ok
-    assert "gate failed" in result.warning
+    assert result.warning == "near limit; exposure not dispatched: gate failed"
     assert (result.text, result.run_id, result.workspace_run_id) == ("raw", "r1", "w1")
     assert result.exposures_withheld == "gate failed"
 

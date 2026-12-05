@@ -458,6 +458,21 @@ async def test_transformer_that_skips_blocks_or_crashes_stops_exposures(
 
 
 @pytest.mark.asyncio
+async def test_transformer_setup_error_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Resolving the transformer refs is inside the fail-closed guard, not only running them."""
+
+    def _boom(*_args, **_kwargs):
+        raise AttributeError("malformed transformer resource")
+
+    monkeypatch.setattr("abt.exposures.firing._resolve_agent_transformers", _boom)
+    manifest = _manifest({"a": _agent("a", transformers=["gate"])})
+    result = await _fire(_rr("a", "r1", text="raw"), manifest=manifest, seen=set())
+    assert result is not None
+    assert not result.ok
+    assert "malformed transformer resource" in result.error
+
+
+@pytest.mark.asyncio
 async def test_providers_dir_passed_through_to_transformer_run(monkeypatch: pytest.MonkeyPatch) -> None:
     """This call's own ``providers_dir`` reaches ``run_transformers`` unchanged — never dropped
     to ``None`` on the way through the transformer step."""

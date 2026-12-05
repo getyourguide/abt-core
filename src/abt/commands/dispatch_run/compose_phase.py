@@ -223,7 +223,9 @@ def build_exposure_node_dispatcher(
                 # legitimately return `ok=True` with a guardrail warning, and that frozen
                 # telemetry must survive onto the workflow's terminal result when this exposure
                 # node is last, matching the old `replace(upstream_result, ...)` behavior.
-                warning=upstream_result.warning or (f"exposure not dispatched: {withheld}" if withheld else ""),
+                warning="; ".join(
+                    w for w in (upstream_result.warning, withheld and f"exposure not dispatched: {withheld}") if w
+                ),
                 exposures_withheld=withheld,
                 stop=upstream_result.stop,
                 guardrails=upstream_result.guardrails,

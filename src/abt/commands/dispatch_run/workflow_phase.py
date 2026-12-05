@@ -646,7 +646,7 @@ async def run_workflow_dispatch(
         _emit_final_output(text, output_sink)
     if not result.ok:
         logger.warning("Workflow %s failed: %s", workflow.name, result.error)
-    elif result.exposures_withheld:
+    elif expose_raw and expose_raw.strip() and result.exposures_withheld:
         logger.info("Ad-hoc exposure not dispatched: %s", result.exposures_withheld)
     elif expose_raw and expose_raw.strip():
         await _dispatch_ad_hoc_exposure(
