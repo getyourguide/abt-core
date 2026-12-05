@@ -424,7 +424,7 @@ async def test_transformer_that_skips_blocks_or_crashes_stops_exposures(
     from abt.transformers.registry import TransformBlockedError, TransformSkippedError
 
     errors = {
-        "skipped": TransformSkippedError("gate said no"),
+        "skipped": TransformSkippedError(""),
         "blocked": TransformBlockedError("gate said no"),
         "crashed": ValueError("bad config"),
     }

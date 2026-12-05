@@ -104,7 +104,8 @@ async def _run_agent_transformers(
         return replace(rr, text=new_text)
     except TransformSkippedError as exc:
         logger.info("Agent %r: transformer skipped: %s", agent.name, exc.reason)
-        return replace(rr, exposures_withheld=exc.reason)
+        # A falsy reason would read as "not withheld" and fail open.
+        return replace(rr, exposures_withheld=exc.reason or "transformer skipped")
     except TransformBlockedError as exc:
         logger.warning("Agent %r: transformer blocked output: %s", agent.name, exc.reason)
         return replace(rr, ok=False, error=exc.reason)
