@@ -352,7 +352,9 @@ async def test_all_transformer_refs_dangling_is_a_noop() -> None:
 
 
 @pytest.mark.asyncio
-async def test_transform_skipped_error_leaves_result_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_transform_skipped_error_withholds_exposures_without_capturing_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from abt.transformers.discovery import TransformerResource
     from abt.transformers.registry import TransformSkippedError
 
@@ -375,12 +377,15 @@ async def test_transform_skipped_error_leaves_result_unchanged(monkeypatch: pyte
         }
     )
     capture: dict[str, str] = {}
-    await _fire(_rr("a", "r1", text="hello"), manifest=manifest, seen=set(), transform_capture=capture)
+    result = await _fire(_rr("a", "r1", text="hello"), manifest=manifest, seen=set(), transform_capture=capture)
     assert capture == {}
+    assert result is not None
+    assert result.ok
+    assert result.exposures_withheld == "guardrail on_fail: skip"
 
 
 @pytest.mark.asyncio
-async def test_transform_blocked_error_leaves_result_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_transform_blocked_error_fails_result_without_capturing_text(monkeypatch: pytest.MonkeyPatch) -> None:
     from abt.transformers.discovery import TransformerResource
     from abt.transformers.registry import TransformBlockedError
 
@@ -403,8 +408,68 @@ async def test_transform_blocked_error_leaves_result_unchanged(monkeypatch: pyte
         }
     )
     capture: dict[str, str] = {}
-    await _fire(_rr("a", "r1", text="hello"), manifest=manifest, seen=set(), transform_capture=capture)
+    result = await _fire(_rr("a", "r1", text="hello"), manifest=manifest, seen=set(), transform_capture=capture)
     assert capture == {}
+    assert result is not None
+    assert not result.ok
+    assert result.error == "llm_guard: blocked"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("raised", ["skipped", "blocked", "crashed"])
+async def test_transformer_that_skips_blocks_or_crashes_stops_exposures(
+    raised: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from abt.transformers.discovery import TransformerResource
+    from abt.transformers.registry import TransformBlockedError, TransformSkippedError
+
+    errors = {
+        "skipped": TransformSkippedError(""),
+        "blocked": TransformBlockedError("gate said no"),
+        "crashed": ValueError("bad config"),
+    }
+
+    def _raise(*_args, **_kwargs):
+        raise errors[raised]
+
+    monkeypatch.setattr("abt.core.compose.run_transformers", _raise)
+    manifest = _manifest({"a": _agent("a", transformers=["gate"])}).model_copy(
+        update={
+            "transformers": {
+                "gate": TransformerResource(
+                    unique_id="transformer.t.gate",
+                    name="gate",
+                    type="assert",
+                    credentials_ns="none",
+                    source_path="transformers/gate.yaml",
+                )
+            }
+        }
+    )
+    result = await _fire(_rr("a", "r1", text="raw"), manifest=manifest, seen=set())
+    assert result is not None
+    assert result.text == "raw"
+    if raised == "skipped":
+        assert result.ok
+        assert result.exposures_withheld
+    else:
+        assert not result.ok
+        assert result.error
+
+
+@pytest.mark.asyncio
+async def test_transformer_setup_error_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Resolving the transformer refs is inside the fail-closed guard, not only running them."""
+
+    def _boom(*_args, **_kwargs):
+        raise AttributeError("malformed transformer resource")
+
+    monkeypatch.setattr("abt.exposures.firing._resolve_agent_transformers", _boom)
+    manifest = _manifest({"a": _agent("a", transformers=["gate"])})
+    result = await _fire(_rr("a", "r1", text="raw"), manifest=manifest, seen=set())
+    assert result is not None
+    assert not result.ok
+    assert "malformed transformer resource" in result.error
 
 
 @pytest.mark.asyncio

@@ -65,3 +65,16 @@ async def test_pause_state_keeps_the_stop_of_a_completed_node(tmp_path: Path) ->
     assert loaded is not None
     assert loaded.completions[0][1].stop == stop
     assert loaded.completions[1][1].stop is None
+
+
+@pytest.mark.asyncio
+async def test_pause_state_keeps_withheld_exposures_of_a_completed_node(tmp_path: Path) -> None:
+    """A skipped node's raw output must not reach its exposure after an approval pause and resume."""
+    spec = CheckpointSpec(backend="sqlite", config={"path": str(tmp_path / "checkpoints.sqlite")})
+    store = WorkflowPauseStore(spec=spec, workspace_dir=None, approval_thread_id="t")
+    completions = [("a", RunResult(ok=True, text="raw", agent_name="a", exposures_withheld="gate said no"))]
+    await store.save(workflow="w", paused_node="b", completions=completions)
+
+    loaded = await store.load(workflow="w")
+    assert loaded is not None
+    assert loaded.completions[0][1].exposures_withheld == "gate said no"

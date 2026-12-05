@@ -175,6 +175,37 @@ async def test_exposure_node_dispatcher_does_not_dispatch_a_failed_upstream_resu
     assert calls == []
 
 
+async def test_exposure_node_dispatcher_does_not_dispatch_when_upstream_exposures_are_withheld() -> None:
+    manifest = _fake_manifest_with_exposures({"slack_digest": _exposure("slack_digest")})
+    calls: list[str] = []
+
+    async def fake_dispatch_exposure(exposure, *, result, **kwargs):
+        calls.append(exposure.name)
+
+    dispatcher = build_exposure_node_dispatcher(
+        manifest=manifest,
+        profile=None,
+        var_callable=lambda n, d="": d,
+        providers_dir=None,
+        dispatch_exposure=fake_dispatch_exposure,
+    )
+    upstream = RunResult(
+        ok=True,
+        text="raw",
+        agent_name="judge",
+        run_id="r1",
+        workspace_run_id="w1",
+        warning="near limit",
+        exposures_withheld="gate failed",
+    )
+    result = await dispatcher("slack_digest", upstream)
+    assert calls == []
+    assert result.ok
+    assert result.warning == "near limit; exposure not dispatched: gate failed"
+    assert (result.text, result.run_id, result.workspace_run_id) == ("raw", "r1", "w1")
+    assert result.exposures_withheld == "gate failed"
+
+
 async def test_exposure_node_dispatcher_fails_closed_when_no_profile_and_using_the_real_dispatcher() -> None:
     """Copilot finding on PR #303: with no injected ``dispatch_exposure`` (the real one, which
     requires a non-optional ``ProfileTarget``), a ``None`` profile must fail with a clear error

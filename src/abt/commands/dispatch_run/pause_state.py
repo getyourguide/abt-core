@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-_FIELDS = ("ok", "text", "structured", "agent_name", "warning", "run_id", "workspace_run_id")
+_FIELDS = ("ok", "text", "structured", "agent_name", "warning", "run_id", "workspace_run_id", "exposures_withheld")
 _CHANNEL = "abt_workflow_pause"
 
 

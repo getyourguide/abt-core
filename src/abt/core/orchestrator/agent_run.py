@@ -203,8 +203,9 @@ async def run_agent_in_workspace(
                     if transformed is not None:
                         run_result = transformed
                 except Exception:
-                    # Fire-and-forget by contract (NodeSuccessSink docstring): a failing
-                    # exposure/transformer must never abort or fail the agent run that produced it.
+                    # Fire-and-forget by contract (NodeSuccessSink docstring): a sink that itself raises
+                    # must never abort the agent run. Transformer failures are handled in the sink and
+                    # come back as an ``ok=False``/withheld result, not as an exception.
                     logger.exception("Node-success sink raised for agent %r (run_id=%s)", config_name, rid)
         return run_result
     except BaseException as exc:

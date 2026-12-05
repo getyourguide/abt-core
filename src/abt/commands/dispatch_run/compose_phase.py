@@ -172,42 +172,44 @@ def build_exposure_node_dispatcher(
             return RunResult(ok=False, error=f"unknown exposure node {name!r}", agent_name=name)
         if not upstream_result.ok:
             return RunResult(ok=False, error="upstream node failed; exposure not dispatched", agent_name=name)
-        if uses_real_dispatcher and profile is None:
-            return RunResult(
-                ok=False, error=f"no active profile available to dispatch exposure {name!r}", agent_name=name
-            )
-        try:
-            await dispatch_exposure(
-                exposure,
-                result=upstream_result,
-                profile=profile,
-                var_callable=var_callable,
-                providers_dir=providers_dir,
-            )
-        except Exception as exc:
-            # `dep_results=(upstream_result,)` (not a field-clone of it) so the rollup in
-            # `scheduling._finalize` recognizes the upstream run as already counted via nesting,
-            # instead of re-adding its tokens/tools/skills a second time. `run_id` is
-            # still copied onto the exposure's own result (rather than left to be found only via
-            # nesting) since `workflow_phase.py` looks up `transform_capture` by the *terminal*
-            # result's `run_id` directly.
-            return attach_dep_chain_context(
-                RunResult(
-                    ok=False,
-                    error=str(exc),
+        withheld = upstream_result.exposures_withheld
+        if not withheld:
+            if uses_real_dispatcher and profile is None:
+                return RunResult(
+                    ok=False, error=f"no active profile available to dispatch exposure {name!r}", agent_name=name
+                )
+            try:
+                await dispatch_exposure(
+                    exposure,
+                    result=upstream_result,
+                    profile=profile,
+                    var_callable=var_callable,
+                    providers_dir=providers_dir,
+                )
+            except Exception as exc:
+                # `dep_results=(upstream_result,)` (not a field-clone of it) so the rollup in
+                # `scheduling._finalize` recognizes the upstream run as already counted via nesting,
+                # instead of re-adding its tokens/tools/skills a second time. `run_id` is
+                # still copied onto the exposure's own result (rather than left to be found only via
+                # nesting) since `workflow_phase.py` looks up `transform_capture` by the *terminal*
+                # result's `run_id` directly.
+                return attach_dep_chain_context(
+                    RunResult(
+                        ok=False,
+                        error=str(exc),
+                        agent_name=name,
+                        run_id=upstream_result.run_id,
+                        # Not rolled up by `attach_dep_chain_context` (only tools/skills/agents/tokens
+                        # are) — must be copied explicitly, or `AbtRunner`'s stateless artifact export
+                        # (keyed on `result.workspace_run_id`) picks the wrong run, or none, on an
+                        # exposure-node failure.
+                        workspace_run_id=upstream_result.workspace_run_id,
+                        structured=upstream_result.structured,
+                        elapsed_seconds=upstream_result.elapsed_seconds,
+                    ),
+                    dep_results=(upstream_result,),
                     agent_name=name,
-                    run_id=upstream_result.run_id,
-                    # Not rolled up by `attach_dep_chain_context` (only tools/skills/agents/tokens
-                    # are) — must be copied explicitly, or `AbtRunner`'s stateless artifact export
-                    # (keyed on `result.workspace_run_id`) picks the wrong run, or none, on an
-                    # exposure-node failure.
-                    workspace_run_id=upstream_result.workspace_run_id,
-                    structured=upstream_result.structured,
-                    elapsed_seconds=upstream_result.elapsed_seconds,
-                ),
-                dep_results=(upstream_result,),
-                agent_name=name,
-            )
+                )
         return attach_dep_chain_context(
             RunResult(
                 ok=True,
@@ -221,7 +223,10 @@ def build_exposure_node_dispatcher(
                 # legitimately return `ok=True` with a guardrail warning, and that frozen
                 # telemetry must survive onto the workflow's terminal result when this exposure
                 # node is last, matching the old `replace(upstream_result, ...)` behavior.
-                warning=upstream_result.warning,
+                warning="; ".join(
+                    w for w in (upstream_result.warning, withheld and f"exposure not dispatched: {withheld}") if w
+                ),
+                exposures_withheld=withheld,
                 stop=upstream_result.stop,
                 guardrails=upstream_result.guardrails,
             ),
