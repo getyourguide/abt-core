@@ -80,8 +80,9 @@ class NodeSuccessSink(Protocol):
     ``abt run`` never binds a sink (zero side effects by design); ``abt dispatch`` binds the
     real implementation in :mod:`abt.exposures.firing`.
 
-    Returns the post-transformer ``RunResult`` when a transformer modified the text, or
-    ``None`` when no transformation was applied. The caller
+    Returns the post-transformer ``RunResult`` when a transformer modified the text, withheld
+    the exposures (``exposures_withheld``) or failed the result (``ok=False``), or ``None``
+    when nothing changed. The caller
     (:func:`~abt.core.orchestrator.agent_run.run_agent_in_workspace`) propagates the
     transformed result into the workflow state so downstream exposure nodes see the
     post-transformer text — not the raw structured-output JSON that ``output_schema``

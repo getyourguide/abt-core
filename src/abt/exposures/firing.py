@@ -165,10 +165,10 @@ async def on_node_success(
         project_root=project_root,
         providers_dir=providers_dir,
     )
-    if transformed.text != rr.text and transform_capture is not None and rr.run_id:
+    text_changed = transformed.text != rr.text
+    if text_changed and transform_capture is not None and rr.run_id:
         transform_capture[rr.run_id] = transformed.text
-    changed = transformed.text != rr.text or transformed.exposures_withheld or not transformed.ok
-    return transformed if changed else None
+    return transformed if text_changed or transformed.exposures_withheld or not transformed.ok else None
 
 
 __all__ = ["on_node_success"]

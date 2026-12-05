@@ -189,10 +189,15 @@ async def test_exposure_node_dispatcher_does_not_dispatch_when_upstream_exposure
         providers_dir=None,
         dispatch_exposure=fake_dispatch_exposure,
     )
-    result = await dispatcher("slack_digest", RunResult(ok=True, text="raw", exposures_withheld="gate failed"))
+    upstream = RunResult(
+        ok=True, text="raw", agent_name="judge", run_id="r1", workspace_run_id="w1", exposures_withheld="gate failed"
+    )
+    result = await dispatcher("slack_digest", upstream)
     assert calls == []
     assert result.ok
     assert "gate failed" in result.warning
+    assert (result.text, result.run_id, result.workspace_run_id) == ("raw", "r1", "w1")
+    assert result.exposures_withheld == "gate failed"
 
 
 async def test_exposure_node_dispatcher_fails_closed_when_no_profile_and_using_the_real_dispatcher() -> None:

@@ -352,7 +352,9 @@ async def test_all_transformer_refs_dangling_is_a_noop() -> None:
 
 
 @pytest.mark.asyncio
-async def test_transform_skipped_error_leaves_result_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_transform_skipped_error_withholds_exposures_without_capturing_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from abt.transformers.discovery import TransformerResource
     from abt.transformers.registry import TransformSkippedError
 
@@ -375,12 +377,15 @@ async def test_transform_skipped_error_leaves_result_unchanged(monkeypatch: pyte
         }
     )
     capture: dict[str, str] = {}
-    await _fire(_rr("a", "r1", text="hello"), manifest=manifest, seen=set(), transform_capture=capture)
+    result = await _fire(_rr("a", "r1", text="hello"), manifest=manifest, seen=set(), transform_capture=capture)
     assert capture == {}
+    assert result is not None
+    assert result.ok
+    assert result.exposures_withheld == "guardrail on_fail: skip"
 
 
 @pytest.mark.asyncio
-async def test_transform_blocked_error_leaves_result_unchanged(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_transform_blocked_error_fails_result_without_capturing_text(monkeypatch: pytest.MonkeyPatch) -> None:
     from abt.transformers.discovery import TransformerResource
     from abt.transformers.registry import TransformBlockedError
 
@@ -403,8 +408,11 @@ async def test_transform_blocked_error_leaves_result_unchanged(monkeypatch: pyte
         }
     )
     capture: dict[str, str] = {}
-    await _fire(_rr("a", "r1", text="hello"), manifest=manifest, seen=set(), transform_capture=capture)
+    result = await _fire(_rr("a", "r1", text="hello"), manifest=manifest, seen=set(), transform_capture=capture)
     assert capture == {}
+    assert result is not None
+    assert not result.ok
+    assert result.error == "llm_guard: blocked"
 
 
 @pytest.mark.asyncio
