@@ -81,8 +81,10 @@ async def _run_agent_transformers(
     project_root: Path,
     providers_dir: Path | None,
 ) -> RunResult:
-    """Returns *rr*, transformed by *agent*'s own ``transformers:`` refs (or unchanged if it
-    declares none, or if a transformer blocks/skips)."""
+    """Returns *rr*, transformed by *agent*'s own ``transformers:`` refs (unchanged if it declares none).
+
+    A skip sets ``exposures_withheld``; a block or any other error fails the result. Either way the
+    text is left as-is."""
     if not agent.transformers:
         return rr
     from abt.core.compose import arun_transformers
@@ -102,10 +104,14 @@ async def _run_agent_transformers(
         return replace(rr, text=new_text)
     except TransformSkippedError as exc:
         logger.info("Agent %r: transformer skipped: %s", agent.name, exc.reason)
-        return rr
+        return replace(rr, exposures_withheld=exc.reason)
     except TransformBlockedError as exc:
         logger.warning("Agent %r: transformer blocked output: %s", agent.name, exc.reason)
-        return rr
+        return replace(rr, ok=False, error=exc.reason)
+    except Exception as exc:
+        # Fail closed: a broken gate/extractor must never let the untransformed output reach an exposure.
+        logger.exception("Agent %r: transformer chain failed", agent.name)
+        return replace(rr, ok=False, error=f"transformer error: {exc}")
 
 
 def _already_fired(rr: RunResult, seen: set[str]) -> bool:
@@ -135,8 +141,8 @@ async def on_node_success(
     exposure sink nodes in a workflow's own edge graph (see
     :mod:`abt.core.orchestrator.workflow_executor`).
 
-    Returns the post-transformer ``RunResult`` when a transformer modified the text, or
-    ``None`` when no transformation was applied (no agent, no transformers, dedup hit, or
+    Returns the post-transformer ``RunResult`` when a transformer modified the text, withheld
+    the exposures or failed the result, or ``None`` when nothing changed (no agent, no transformers, dedup hit, or
     the transformer left the text unchanged).
 
     ``transform_capture``, if given, is keyed by ``rr.run_id`` and records the transformed
@@ -159,11 +165,10 @@ async def on_node_success(
         project_root=project_root,
         providers_dir=providers_dir,
     )
-    if transformed.text != rr.text:
-        if transform_capture is not None and rr.run_id:
-            transform_capture[rr.run_id] = transformed.text
-        return transformed
-    return None
+    if transformed.text != rr.text and transform_capture is not None and rr.run_id:
+        transform_capture[rr.run_id] = transformed.text
+    changed = transformed.text != rr.text or transformed.exposures_withheld or not transformed.ok
+    return transformed if changed else None
 
 
 __all__ = ["on_node_success"]

@@ -172,6 +172,9 @@ def build_exposure_node_dispatcher(
             return RunResult(ok=False, error=f"unknown exposure node {name!r}", agent_name=name)
         if not upstream_result.ok:
             return RunResult(ok=False, error="upstream node failed; exposure not dispatched", agent_name=name)
+        if upstream_result.exposures_withheld:
+            reason = f"exposure not dispatched: {upstream_result.exposures_withheld}"
+            return RunResult(ok=True, warning=reason, agent_name=name)
         if uses_real_dispatcher and profile is None:
             return RunResult(
                 ok=False, error=f"no active profile available to dispatch exposure {name!r}", agent_name=name

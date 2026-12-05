@@ -408,6 +408,48 @@ async def test_transform_blocked_error_leaves_result_unchanged(monkeypatch: pyte
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("raised", ["skipped", "blocked", "crashed"])
+async def test_transformer_that_skips_blocks_or_crashes_stops_exposures(
+    raised: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from abt.transformers.discovery import TransformerResource
+    from abt.transformers.registry import TransformBlockedError, TransformSkippedError
+
+    errors = {
+        "skipped": TransformSkippedError("gate said no"),
+        "blocked": TransformBlockedError("gate said no"),
+        "crashed": ValueError("bad config"),
+    }
+
+    def _raise(*_args, **_kwargs):
+        raise errors[raised]
+
+    monkeypatch.setattr("abt.core.compose.run_transformers", _raise)
+    manifest = _manifest({"a": _agent("a", transformers=["gate"])}).model_copy(
+        update={
+            "transformers": {
+                "gate": TransformerResource(
+                    unique_id="transformer.t.gate",
+                    name="gate",
+                    type="assert",
+                    credentials_ns="none",
+                    source_path="transformers/gate.yaml",
+                )
+            }
+        }
+    )
+    result = await _fire(_rr("a", "r1", text="raw"), manifest=manifest, seen=set())
+    assert result is not None
+    assert result.text == "raw"
+    if raised == "skipped":
+        assert result.ok
+        assert result.exposures_withheld
+    else:
+        assert not result.ok
+        assert result.error
+
+
+@pytest.mark.asyncio
 async def test_providers_dir_passed_through_to_transformer_run(monkeypatch: pytest.MonkeyPatch) -> None:
     """This call's own ``providers_dir`` reaches ``run_transformers`` unchanged — never dropped
     to ``None`` on the way through the transformer step."""

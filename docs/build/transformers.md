@@ -101,6 +101,8 @@ A `python` check expression is not sandboxed: it runs with full interpreter acce
 - `on_fail: warn` — logs a warning; text passes through unchanged.
 - `on_fail: skip` — exposures are not dispatched, but `result.ok` stays `True` and `on_success` handlers fire. For a deliberate skip (e.g. no actionable content to post), not a failure.
 
+Any other error a transformer raises, such as an invalid `config:` that is only checked when the transformer runs, is treated like `block`: the run fails and the untransformed text is never dispatched.
+
 ### `json_extract`
 
 Parses JSON from the response (plain, fenced ` ```json `, or first `{`), then returns **canonical JSON** as a string. Optional `schema_file`: path to a JSON Schema file (relative to project root).

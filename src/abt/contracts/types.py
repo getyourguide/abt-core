@@ -132,6 +132,9 @@ class RunResult:
     #: Set when a runtime guard ended the run early; ``text`` is then the model's partial answer
     #: (possibly empty), never the guard's own message. Last so positional construction keeps working.
     stop: RunStop | None = None
+    #: Why this node's exposures must not fire (a transformer skipped on its output).
+    #: Leaves ``ok`` untouched: the run itself succeeded; only what it would post is withheld.
+    exposures_withheld: str = ""
 
     @property
     def total_input_tokens(self) -> int:
