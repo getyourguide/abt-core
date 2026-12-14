@@ -58,12 +58,6 @@ Declare a tool of your own idempotent by setting ``metadata`` on it (see [Tools]
 fetch_logs.metadata = {"idempotent": True}
 ```
 
-A model call rejected because a replayed turn's thinking blocks no longer match the response (Anthropic's
-``thinking … blocks in the latest assistant message cannot be modified``) is retried by the message-repair guard, not
-by ``model_retry``: the same history would fail again. The retry cuts the thinking in the current tool loop to its
-first block, then to none, and the original error is raised if both fail. Each retry logs
-``[THINKING_REPLAY_RECOVERY]``.
-
 Both accept ``max_retries`` (default ``2``), ``backoff_factor`` (default ``2.0``),
 ``initial_delay`` (default ``1.0``), and ``on_failure`` (``continue`` by default, or
 ``error``). See [Declarative middleware](middleware.md).
