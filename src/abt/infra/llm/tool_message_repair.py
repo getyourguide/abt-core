@@ -17,6 +17,9 @@ Several repairs, all applied to the exact messages that hit the provider:
   ``["", {"type": "thinking", ...}, "answer"]``. langchain-anthropic drops an empty ``{"type": "text"}``
   block but sends a bare ``""`` as ``{"type": "text", "text": ""}``, which Anthropic rejects (``text content
   blocks must be non-empty``) on every later turn of a thread that replays that reply from its checkpoint.
+* **Altered thinking blocks.** Anthropic rejects a replayed assistant turn whose thinking blocks differ from what it
+  returned. A turn that thinks twice before calling a tool is stored without stream index 1 and always fails this way.
+  The repair is reactive: on that error, retry with fewer thinking blocks (:func:`thinking_replay_fallbacks`).
 * **Unresolved offloaded media.** With ``flags.offload_binary_content`` deepagents keeps a reference
   (``deepagents_blob``) instead of the bytes and swaps the bytes back in before each model call. A
   thread checkpointed that way and continued with the flag off (a rollback) would send the bare
@@ -31,11 +34,12 @@ None without allocating a new list in the common case.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+import re
+from collections.abc import Awaitable, Callable, Iterator
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from abt.log import get_logger
 
@@ -163,21 +167,113 @@ def repair_tool_messages(messages: list[Any]) -> list[Any] | None:
     return repaired
 
 
+#: Provider message for a replayed assistant turn whose thinking blocks were altered or reordered.
+_THINKING_REPLAY_ERROR = re.compile(
+    r"thinking.{0,40}blocks in the latest assistant message cannot be modified", re.I | re.S
+)
+_THINKING_BLOCK_TYPES = frozenset({"thinking", "redacted_thinking"})
+
+
+def is_thinking_replay_error(exc: BaseException) -> bool:
+    """True for Anthropic's 400 on a replayed assistant turn whose thinking blocks no longer match the response."""
+    status = getattr(exc, "status_code", None)
+    return status in (None, 400) and _THINKING_REPLAY_ERROR.search(str(exc)) is not None
+
+
+def _is_thinking_block(block: Any) -> bool:
+    return isinstance(block, dict) and block.get("type") in _THINKING_BLOCK_TYPES
+
+
+def _with_thinking_blocks(messages: list[Any], keep: Callable[[list[Any]], list[Any]]) -> list[Any] | None:
+    """Rewrite the thinking blocks of the trailing tool loop (the AI messages after the last human turn).
+
+    Anthropic only checks the latest assistant turn, which is the whole loop of AI/tool messages since the last
+    human message; older turns are left alone. *keep* maps one message's thinking blocks to the ones to keep.
+    Returns None when no message changes.
+    """
+    last_human = max((i for i, m in enumerate(messages) if isinstance(m, HumanMessage)), default=-1)
+    changed = False
+    rewritten: list[Any] = []
+    for i, msg in enumerate(messages):
+        content = getattr(msg, "content", None)
+        if i > last_human and isinstance(msg, AIMessage) and isinstance(content, list):
+            thinking = [b for b in content if _is_thinking_block(b)]
+            kept = keep(thinking)
+            if len(kept) != len(thinking):
+                kept_ids = {id(b) for b in kept}
+                msg = msg.model_copy(
+                    update={"content": [b for b in content if not _is_thinking_block(b) or id(b) in kept_ids]}
+                )
+                changed = True
+        rewritten.append(msg)
+    return rewritten if changed else None
+
+
+def thinking_replay_fallbacks(messages: list[Any]) -> Iterator[tuple[str, list[Any]]]:
+    """Yield ``(label, messages)`` retries for :func:`is_thinking_replay_error`, least lossy first.
+
+    1. ``first_thinking_only``: each AI message of the trailing tool loop keeps its first thinking block, which is
+       the shape of a turn that thought once and replays fine.
+    2. ``no_thinking``: the loop keeps none.
+
+    A rung that would not change the messages is skipped, so a loop without extra thinking yields nothing.
+    """
+    first_only = _with_thinking_blocks(messages, lambda blocks: blocks[:1])
+    if first_only is not None:
+        yield "first_thinking_only", first_only
+    none = _with_thinking_blocks(messages, lambda blocks: [])
+    if none is not None:
+        yield "no_thinking", none
+
+
 class ToolMessageRepairMiddleware(AgentMiddleware):
-    """Repair orphaned tool_calls, blank tool results and blank reply parts before each model call."""
+    """Repair orphaned tool_calls, blank tool results and blank reply parts before each model call.
+
+    Also recovers a model call the provider rejected for altered thinking blocks, by retrying it with the trailing
+    tool loop's thinking blocks reduced (see :func:`thinking_replay_fallbacks`).
+    """
 
     @property
     def name(self) -> str:
         return "ToolMessageRepairMiddleware"
 
-    def wrap_model_call(self, request: Any, handler: Callable[[Any], Any]) -> Any:
+    @staticmethod
+    def _repaired(request: Any) -> Any:
         repaired = repair_tool_messages(request.messages)
-        if repaired is not None:
-            request = request.override(messages=repaired)
-        return handler(request)
+        return request if repaired is None else request.override(messages=repaired)
+
+    @staticmethod
+    def _log_recovery(label: str, exc: BaseException) -> None:
+        logger.warning("[THINKING_REPLAY_RECOVERY] retrying the model call with %s after: %s", label, exc)
+
+    def wrap_model_call(self, request: Any, handler: Callable[[Any], Any]) -> Any:
+        request = self._repaired(request)
+        try:
+            return handler(request)
+        except Exception as exc:
+            if not is_thinking_replay_error(exc):
+                raise
+            for label, messages in thinking_replay_fallbacks(request.messages):
+                self._log_recovery(label, exc)
+                try:
+                    return handler(request.override(messages=messages))
+                except Exception as retry_exc:
+                    if not is_thinking_replay_error(retry_exc):
+                        raise
+            raise
 
     async def awrap_model_call(self, request: Any, handler: Callable[[Any], Awaitable[Any]]) -> Any:
-        repaired = repair_tool_messages(request.messages)
-        if repaired is not None:
-            request = request.override(messages=repaired)
-        return await handler(request)
+        request = self._repaired(request)
+        try:
+            return await handler(request)
+        except Exception as exc:
+            if not is_thinking_replay_error(exc):
+                raise
+            for label, messages in thinking_replay_fallbacks(request.messages):
+                self._log_recovery(label, exc)
+                try:
+                    return await handler(request.override(messages=messages))
+                except Exception as retry_exc:
+                    if not is_thinking_replay_error(retry_exc):
+                        raise
+            raise
