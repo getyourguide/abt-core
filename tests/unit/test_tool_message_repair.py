@@ -16,7 +16,9 @@ from abt.infra.llm.tool_message_repair import (
     OFFLOADED_MEDIA_UNAVAILABLE,
     ToolMessageRepairMiddleware,
     _find_orphans,
+    is_thinking_replay_error,
     repair_tool_messages,
+    thinking_replay_fallbacks,
 )
 
 # ── _find_orphans ─────────────────────────────────────────────────────────────
@@ -498,3 +500,202 @@ def test_the_same_turn_fails_without_the_repair():
     _ask(agent, "thread-1", "first question")
     with pytest.raises(ValueError, match="must be non-empty"):
         _ask(agent, "thread-1", "follow-up")
+
+
+# ── thinking replay recovery ──────────────────────────────────────────────────
+
+THINKING_ERROR = (
+    "Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': "
+    "'messages.5.content.1: `thinking` or `redacted_thinking` blocks in the latest assistant message cannot be "
+    "modified. These blocks must remain as they were in the original response.'}}"
+)
+
+
+class _ProviderError(Exception):
+    def __init__(self, message: str, status_code: int = 400) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def _thinking(sig: str, index: int) -> dict:
+    return {"type": "thinking", "thinking": "", "signature": sig, "index": index}
+
+
+def _tool_turn(call_id: str, *thinking: dict) -> AIMessage:
+    """An AI message as streamed: its thinking blocks, then one tool_use (stream index 1 never lands)."""
+    tool_use = {"type": "tool_use", "id": call_id, "name": "fn", "input": {}, "index": 4}
+    return AIMessage(content=[*thinking, tool_use], tool_calls=[{"id": call_id, "name": "fn", "args": {}}])
+
+
+def _loop_with_double_thinking() -> list:
+    """Human turn, a turn that thought once, then a turn that thought twice (the shape that fails on replay)."""
+    return [
+        HumanMessage(content="q"),
+        _tool_turn("a", _thinking("s1", 0)),
+        ToolMessage(content="r", tool_call_id="a"),
+        _tool_turn("b", _thinking("s2", 0), _thinking("s3", 2)),
+        ToolMessage(content="r", tool_call_id="b"),
+    ]
+
+
+def _thinking_sigs(messages: list) -> list[list[str]]:
+    return [
+        [b["signature"] for b in m.content if b.get("type") == "thinking"]
+        for m in messages
+        if isinstance(m, AIMessage) and isinstance(m.content, list)
+    ]
+
+
+class TestThinkingReplayError:
+    def test_matches_the_anthropic_400(self):
+        assert is_thinking_replay_error(_ProviderError(THINKING_ERROR))
+
+    def test_matches_without_a_status_code(self):
+        assert is_thinking_replay_error(Exception(THINKING_ERROR))
+
+    def test_ignores_other_400s(self):
+        assert not is_thinking_replay_error(
+            _ProviderError("messages.5.content.1: text content blocks must be non-empty")
+        )
+
+    def test_ignores_other_statuses(self):
+        assert not is_thinking_replay_error(_ProviderError(THINKING_ERROR, status_code=529))
+
+
+class TestThinkingReplayFallbacks:
+    def test_first_rung_keeps_the_first_thinking_block_of_the_loop(self):
+        label, messages = next(iter(thinking_replay_fallbacks(_loop_with_double_thinking())))
+        assert label == "first_thinking_only"
+        assert _thinking_sigs(messages) == [["s1"], ["s2"]]
+
+    def test_second_rung_drops_all_thinking_but_keeps_tool_calls(self):
+        label, messages = list(thinking_replay_fallbacks(_loop_with_double_thinking()))[1]
+        assert label == "no_thinking"
+        assert _thinking_sigs(messages) == [[], []]
+        ais = [m for m in messages if isinstance(m, AIMessage)]
+        assert [m.tool_calls[0]["id"] for m in ais] == ["a", "b"]
+        assert all(any(b["type"] == "tool_use" for b in m.content) for m in ais)
+
+    def test_turns_before_the_last_human_message_are_untouched(self):
+        old = _tool_turn("old", _thinking("o1", 0), _thinking("o2", 2))
+        loop = [
+            HumanMessage(content="first"),
+            old,
+            ToolMessage(content="r", tool_call_id="old"),
+            *_loop_with_double_thinking(),
+        ]
+        _, messages = next(iter(thinking_replay_fallbacks(loop)))
+        assert messages[1] is old
+
+    def test_does_not_mutate_the_input(self):
+        loop = _loop_with_double_thinking()
+        list(thinking_replay_fallbacks(loop))
+        assert _thinking_sigs(loop) == [["s1"], ["s2", "s3"]]
+
+    def test_single_thinking_loop_only_offers_the_no_thinking_rung(self):
+        loop = _loop_with_double_thinking()[:3]
+        assert [label for label, _ in thinking_replay_fallbacks(loop)] == ["no_thinking"]
+
+    def test_nothing_to_degrade_yields_nothing(self):
+        loop = [HumanMessage(content="q"), AIMessage(content="plain")]
+        assert list(thinking_replay_fallbacks(loop)) == []
+
+
+class _Request:
+    def __init__(self, messages):
+        self.messages = messages
+
+    def override(self, **kw):
+        return _Request(kw["messages"])
+
+
+class TestThinkingReplayRecovery:
+    @staticmethod
+    def _handler(accepts):
+        """Fake provider: raises the thinking 400 unless *accepts(messages)*; records what it was sent."""
+        calls: list[list] = []
+
+        def handler(req):
+            calls.append(req.messages)
+            if not accepts(req.messages):
+                raise _ProviderError(THINKING_ERROR)
+            return "ok"
+
+        return handler, calls
+
+    @staticmethod
+    def _no_double_thinking(messages):
+        return all(len(sigs) <= 1 for sigs in _thinking_sigs(messages))
+
+    def test_first_rung_is_enough(self):
+        handler, calls = self._handler(self._no_double_thinking)
+        result = ToolMessageRepairMiddleware().wrap_model_call(_Request(_loop_with_double_thinking()), handler)
+        assert result == "ok"
+        assert len(calls) == 2
+        assert _thinking_sigs(calls[1]) == [["s1"], ["s2"]]
+
+    def test_falls_through_to_no_thinking(self):
+        handler, calls = self._handler(lambda m: all(not sigs for sigs in _thinking_sigs(m)))
+        result = ToolMessageRepairMiddleware().wrap_model_call(_Request(_loop_with_double_thinking()), handler)
+        assert result == "ok"
+        assert len(calls) == 3
+
+    def test_raises_the_original_error_when_no_rung_is_accepted(self):
+        handler, calls = self._handler(lambda m: False)
+        with pytest.raises(_ProviderError, match="cannot be modified"):
+            ToolMessageRepairMiddleware().wrap_model_call(_Request(_loop_with_double_thinking()), handler)
+        assert len(calls) == 3
+
+    def test_unrelated_errors_are_not_retried(self):
+        calls = []
+
+        def handler(req):
+            calls.append(req)
+            raise _ProviderError("overloaded", status_code=529)
+
+        with pytest.raises(_ProviderError, match="overloaded"):
+            ToolMessageRepairMiddleware().wrap_model_call(_Request(_loop_with_double_thinking()), handler)
+        assert len(calls) == 1
+
+    def test_a_different_error_on_a_retry_is_raised(self):
+        calls = []
+
+        def handler(req):
+            calls.append(req)
+            raise _ProviderError(THINKING_ERROR) if len(calls) == 1 else _ProviderError("overloaded", 529)
+
+        with pytest.raises(_ProviderError, match="overloaded"):
+            ToolMessageRepairMiddleware().wrap_model_call(_Request(_loop_with_double_thinking()), handler)
+        assert len(calls) == 2
+
+    def test_healthy_history_is_passed_through_once(self):
+        handler, calls = self._handler(lambda m: True)
+        history = [
+            HumanMessage(content="q"),
+            _tool_turn("a", _thinking("s1", 0)),
+            ToolMessage(content="r", tool_call_id="a"),
+        ]
+        ToolMessageRepairMiddleware().wrap_model_call(_Request(history), handler)
+        assert len(calls) == 1
+
+    @pytest.mark.asyncio
+    async def test_async_recovers_with_the_first_rung(self):
+        calls: list[list] = []
+
+        async def handler(req):
+            calls.append(req.messages)
+            if not self._no_double_thinking(req.messages):
+                raise _ProviderError(THINKING_ERROR)
+            return "ok"
+
+        result = await ToolMessageRepairMiddleware().awrap_model_call(_Request(_loop_with_double_thinking()), handler)
+        assert result == "ok"
+        assert len(calls) == 2
+
+    @pytest.mark.asyncio
+    async def test_async_raises_the_original_error_when_no_rung_is_accepted(self):
+        async def handler(req):
+            raise _ProviderError(THINKING_ERROR)
+
+        with pytest.raises(_ProviderError, match="cannot be modified"):
+            await ToolMessageRepairMiddleware().awrap_model_call(_Request(_loop_with_double_thinking()), handler)
