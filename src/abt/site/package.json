@@ -10,7 +10,7 @@
     "dev": "vite build --watch"
   },
   "dependencies": {
-    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/outfit": "^5.3.1",
     "cytoscape": "^3.35.0",
     "cytoscape-dagre": "^4.1.0",
@@ -20,7 +20,7 @@
     "marked": "^18.2.1"
   },
   "devDependencies": {
-    "jsdom": "^31.0.0",
+    "jsdom": "^31.0.1",
     "vite": "^8.3.8"
   },
   "optionalDependencies": {
