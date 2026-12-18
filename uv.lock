@@ -761,7 +761,7 @@ wheels = [
 
 [[package]]
 name = "braintrust"
-version = "0.50.0"
+version = "0.53.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -776,9 +776,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "wrapt" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/eb/31/3a312d8aa7d17b7f64fd01c1ec914b1c4f97708d5b507db09380eaf1296a/braintrust-0.50.0.tar.gz", hash = "sha256:1a1cea33547db688c637ab01766ab427a32418ed11a705aeed3ce7734760e401", size = 674121, upload-time = "2026-11-11T18:18:14.958Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c6/90/49d03ad559c930cb4e0a7b1f791bfcf6e13ccd0481abdb8c199d251231eb/braintrust-0.53.0.tar.gz", hash = "sha256:bc093b9b4b59c9ae5a072d60808f44ff37f05c9b67120142447b440a8c0f6c1d", size = 723062, upload-time = "2026-11-26T14:46:40.219Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1f/f9/957f6e31af6ed5d5661363b502b238e7273a7653b16c92c485650525afc8/braintrust-0.50.0-py3-none-any.whl", hash = "sha256:1603c59f84d671b00102a25083594c321c929e4c6745c6be1165eb1190c1fb2f", size = 809881, upload-time = "2026-11-11T18:18:13.279Z" },
+    { url = "https://files.pythonhosted.org/packages/76/0d/67aaff78a09da717a99824fea215f587591997dd31383753c9da577663e4/braintrust-0.53.0-py3-none-any.whl", hash = "sha256:e933017cd38f72f5ea3082e85fd7c6085c3df0970299d416d90614d201d67e97", size = 864656, upload-time = "2026-11-26T14:46:37.797Z" },
 ]
 
 [[package]]
