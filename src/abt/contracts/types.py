@@ -3,9 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Literal
 
 LoopDetectionLevel = Literal["warn", "critical"]
+
+
+@dataclass(frozen=True, slots=True)
+class DoctorAgent:
+    """One agent under ``abt doctor``, as handed to a selection-aware plugin rule.
+
+    Deliberately excludes the rendered prompt: it can embed fetched context, which a
+    third-party rule has no business reading.
+    """
+
+    name: str
+    #: Relative to the project root.
+    source_path: Path
+    #: Authored Markdown body before template expansion; empty for ``.py`` agents.
+    body: str = ""
 
 
 @dataclass(frozen=True, slots=True)

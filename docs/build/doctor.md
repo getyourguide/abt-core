@@ -176,6 +176,37 @@ profiles_yaml_gitignored = "my_pkg.doctor_rules:profiles_yaml_gitignored_rule"
 
 The registered object must be an **instance** (not a bare class) with an `evaluate(*, project_root, config) -> list[DoctorFinding]` method. Users disable a plugin rule by its `name`, so use `name` as the `rule` of its findings.
 
+### Following the agent selection
+
+`evaluate` always sees the whole project, so under `abt doctor -s invoice` or `--tag billing` it still reports on agents that were not selected. A rule that checks authored prompts can opt in to the selection by also defining `evaluate_selected`. abt then calls it **instead of** `evaluate`, with only the agents being checked:
+
+```python
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+from abt.contracts import DoctorAgent
+from abt.doctor.models import DoctorFinding
+
+
+class AllHistoryRule:
+    name = "loads_all_history"
+    description = "Flags agents whose prompt asks for the full conversation history."
+
+    def evaluate(self, *, project_root: Path, config: Any) -> list[DoctorFinding]:
+        return []  # required for abt to load the rule; an older abt calls only this, so the rule finds nothing there
+
+    def evaluate_selected(
+        self, *, project_root: Path, config: Any, agents: Sequence[DoctorAgent]
+    ) -> list[DoctorFinding]:
+        return [
+            DoctorFinding(agent=a.name, rule=self.name, severity="warning", message="loads all history")
+            for a in agents
+            if "all conversation history" in a.body
+        ]
+```
+
+Each `DoctorAgent` has `name`, `source_path` (relative to the project root) and `body` (the authored Markdown before template expansion; empty for `.py` agents). The rendered prompt is not passed. Set `agent` to the agent's name and its own `doctor.disable` can mute the finding. Rules without `evaluate_selected` are unchanged. A class with only `evaluate_selected` is not loaded: `evaluate` is what abt looks for. For type checking, `abt.contracts.SelectedDoctorRule` describes the shape.
+
 ## Suppressing rules
 
 Two places, both lists of rule ids (from the [rules table](#rules-static) and the [`--deep`](#-deep-llm) section). They add up; there is no way to re-enable a rule an outer list disabled.

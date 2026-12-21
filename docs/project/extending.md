@@ -452,9 +452,13 @@ class DoctorRule:
 
 Unlike built-in rules, plugin rules run **once per project**, not once per
 agent — they get `project_root` and the resolved `ProjectConfig`, not the
-compiled manifest. Register the instance itself, not the class (an
-undecorated class would pass the accept-check but crash at call time missing
-`self`). Entry-point only — no `providers/` discovery for this group:
+compiled manifest. A rule that also defines
+`evaluate_selected(*, project_root, config, agents)` is called with that
+method instead, receiving only the agents `-s` / `--tag` selected (see
+[Doctor](../build/doctor.md#following-the-agent-selection)). Register the
+instance itself, not the class (an undecorated class would pass the
+accept-check but crash at call time missing `self`). Entry-point only — no
+`providers/` discovery for this group:
 
 ```toml
 [project.entry-points."abt.doctor_rules"]
