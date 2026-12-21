@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,7 @@ from abt.artifacts.models import (
     ManifestMetadata,
     WritableManifest,
 )
+from abt.contracts import DoctorAgent
 from abt.doctor.engine import DoctorEngine
 from abt.doctor.extended_rules import (
     rule_aggressive_prompt_language,
@@ -508,6 +510,94 @@ def test_doctor_engine_runs_plugin_rules(tmp_path: Path, monkeypatch: pytest.Mon
     report = eng.run(m, agent_names=frozenset({"leaf"}))
     rules_hit = {f.rule for f in report.findings}
     assert "fake_plugin_rule" in rules_hit
+
+
+class _SelectedPluginRule:
+    """Opts into selection-aware checks; records what the engine handed it."""
+
+    name = "selected_plugin_rule"
+    description = "flags selected agents whose authored body mentions history"
+
+    def __init__(self) -> None:
+        self.seen: list[tuple[str, str, str]] = []
+        self.evaluate_calls = 0
+
+    def evaluate(self, *, project_root: Path, config: object) -> list[DoctorFinding]:
+        self.evaluate_calls += 1
+        return []
+
+    def evaluate_selected(
+        self, *, project_root: Path, config: object, agents: Sequence[DoctorAgent]
+    ) -> list[DoctorFinding]:
+        self.seen = [(a.name, a.source_path.as_posix(), a.body) for a in agents]
+        return [
+            DoctorFinding(agent=a.name, rule=self.name, severity="warning", message="mentions history")
+            for a in agents
+            if "history" in a.body
+        ]
+
+
+def _selection_manifest() -> WritableManifest:
+    invoice = _ar(name="invoice", source_path="agents/invoice.md", tags=["billing"])
+    triage = _ar(name="triage", source_path="agents/triage.md", tags=["support"])
+    return _manifest(
+        {
+            "invoice": invoice.model_copy(update={"raw_system_prompt": "Answer briefly."}),
+            "triage": triage.model_copy(update={"raw_system_prompt": "Load all history."}),
+        }
+    )
+
+
+def test_selection_aware_plugin_rule_only_sees_selected_agents(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """``-s``/``--tag`` narrow what an ``evaluate_selected`` rule inspects, so unselected agents stay quiet."""
+    from abt.doctor import engine as engine_mod
+
+    rule = _SelectedPluginRule()
+    monkeypatch.setattr(engine_mod, "discover_plugin_rules", lambda: {rule.name: rule})
+    m = _selection_manifest()
+    eng = DoctorEngine(project_root=tmp_path)
+
+    report = eng.run(m, agent_names=frozenset({"invoice"}))
+    assert rule.seen == [("invoice", "agents/invoice.md", "Answer briefly.")]
+    assert not [f for f in report.findings if f.rule == rule.name]
+
+    report = eng.run(m, agent_names=frozenset({"triage"}))
+    assert [f.agent for f in report.findings if f.rule == rule.name] == ["triage"]
+
+    eng.run(m)
+    assert [name for name, _, _ in rule.seen] == ["invoice", "triage"]
+    # The selection-aware hook replaces evaluate rather than running alongside it, so findings never double up.
+    assert rule.evaluate_calls == 0
+
+
+def test_selection_aware_plugin_rule_skips_agents_that_were_not_compiled(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Agents a selective compile left unrendered are not checked by built-in rules, so plugins never see them."""
+    from abt.doctor import engine as engine_mod
+
+    rule = _SelectedPluginRule()
+    monkeypatch.setattr(engine_mod, "discover_plugin_rules", lambda: {rule.name: rule})
+    m = _selection_manifest()
+    m.agents["triage"] = m.agents["triage"].model_copy(update={"compiled": False})
+
+    DoctorEngine(project_root=tmp_path).run(m)
+    assert [name for name, _, _ in rule.seen] == ["invoice"]
+
+
+async def test_doctor_project_tag_filter_reaches_selection_aware_plugin_rule(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ``--tag`` filter and the plugin hook compose through ``doctor_project``."""
+    from abt.commands.doctor import doctor_project
+    from abt.doctor import engine as engine_mod
+
+    rule = _SelectedPluginRule()
+    monkeypatch.setattr(engine_mod, "discover_plugin_rules", lambda: {rule.name: rule})
+
+    report = await doctor_project(tmp_path, _selection_manifest(), filter_tag="billing")
+    assert not [f for f in report.findings if f.rule == rule.name]
+    assert [name for name, _, _ in rule.seen] == ["invoice"]
 
 
 def test_doctor_engine_skips_broken_plugin_rule(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

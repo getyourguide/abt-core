@@ -6,13 +6,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from abt.context.namespace import EnvVarError
+from abt.contracts import DoctorAgent, SelectedDoctorRule
 from abt.doctor.models import UNSET_ENV_VAR_RULE, DoctorFinding, DoctorReport
 from abt.doctor.registry import DoctorRuleContext, RuleRegistry, default_registry, discover_plugin_rules
 from abt.doctor.static_rules import ensure_static_rules_registered
 from abt.log import get_logger
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from abt.artifacts import WritableManifest
+    from abt.artifacts.models import AgentResource
 
 logger = get_logger(__name__)
 
@@ -96,7 +100,7 @@ class DoctorEngine:
                             message=_unset_env_var_message(ar.name, exc),
                         )
                     )
-        findings.extend(self._run_plugin_rules(manifest))
+        findings.extend(self._run_plugin_rules(manifest, to_check))
 
         names = tuple(a.name for a in to_check)
         return DoctorReport(
@@ -106,17 +110,27 @@ class DoctorEngine:
             unchecked_agents=tuple(unchecked),
         )
 
-    def _run_plugin_rules(self, manifest: WritableManifest) -> list[DoctorFinding]:
-        """Run third-party ``abt.doctor_rules`` entry points once per project."""
+    def _run_plugin_rules(self, manifest: WritableManifest, checked: Sequence[AgentResource]) -> list[DoctorFinding]:
+        """Run third-party ``abt.doctor_rules`` entry points once per project.
+
+        A rule that defines ``evaluate_selected`` gets only the agents being checked, so ``-s`` and
+        ``--tag`` narrow it like they narrow the built-in rules; any other rule keeps ``evaluate``.
+        """
         plugin_rules = discover_plugin_rules()
         if not plugin_rules:
             return []
 
         config = manifest.project_config
+        agents = tuple(
+            DoctorAgent(name=ar.name, source_path=Path(ar.source_path), body=ar.raw_system_prompt) for ar in checked
+        )
         findings: list[DoctorFinding] = []
         for rule_name, rule in plugin_rules.items():
             try:
-                result = rule.evaluate(project_root=self._root, config=config)
+                if isinstance(rule, SelectedDoctorRule):
+                    result = rule.evaluate_selected(project_root=self._root, config=config, agents=agents)
+                else:
+                    result = rule.evaluate(project_root=self._root, config=config)
             except Exception:
                 logger.exception("Doctor rule plugin %r failed", rule_name)
                 continue

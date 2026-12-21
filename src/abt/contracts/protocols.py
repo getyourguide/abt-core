@@ -6,10 +6,11 @@ All provider/extension contracts live here so downstream packages depend on
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
-from abt.contracts.types import RunResult
+from abt.contracts.types import DoctorAgent, RunResult
 
 if TYPE_CHECKING:
     from pydantic import BaseModel
@@ -124,6 +125,20 @@ class DoctorRule(Protocol):
 
 
 @runtime_checkable
+class SelectedDoctorRule(DoctorRule, Protocol):
+    """A :class:`DoctorRule` that follows ``abt doctor``'s agent selection (``-s`` / ``--tag``).
+
+    When a rule defines ``evaluate_selected``, abt calls it *instead of* ``evaluate`` with the
+    agents actually being checked. ``evaluate`` must still exist (it is how abt recognises a rule,
+    and what an abt release without this hook calls), so keep both returning the same findings.
+    """
+
+    def evaluate_selected(self, *, project_root: Path, config: Any, agents: Sequence[DoctorAgent]) -> Any:
+        """Return diagnostic result for *agents* only."""
+        ...
+
+
+@runtime_checkable
 class MCPLoader(Protocol):
     """Loader for MCP server descriptors (``abt.mcp_loaders`` entry point)."""
 
@@ -138,6 +153,7 @@ __all__ = [
     "ExposureDispatcher",
     "MCPLoader",
     "RetrieverProvider",
+    "SelectedDoctorRule",
     "SingularTestRunner",
     "SourceProvider",
     "TransformerProvider",
