@@ -761,7 +761,7 @@ wheels = [
 
 [[package]]
 name = "braintrust"
-version = "0.53.0"
+version = "0.57.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -769,16 +769,15 @@ dependencies = [
     { name = "exceptiongroup" },
     { name = "jsonschema" },
     { name = "packaging" },
-    { name = "python-slugify" },
     { name = "requests" },
     { name = "sseclient-py" },
     { name = "tqdm" },
     { name = "typing-extensions" },
     { name = "wrapt" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c6/90/49d03ad559c930cb4e0a7b1f791bfcf6e13ccd0481abdb8c199d251231eb/braintrust-0.53.0.tar.gz", hash = "sha256:bc093b9b4b59c9ae5a072d60808f44ff37f05c9b67120142447b440a8c0f6c1d", size = 723062, upload-time = "2026-11-26T14:46:40.219Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f3/ec/fddb2877b934bdeb9c5ad0cdef31a6a4a33b4af17ca8b3221b187b92d0fb/braintrust-0.57.0.tar.gz", hash = "sha256:83045c1c38ec2ab427b9bfc76e9f40733485835d9949663f46cf834a8abc2971", size = 749123, upload-time = "2026-12-11T18:21:06.986Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/76/0d/67aaff78a09da717a99824fea215f587591997dd31383753c9da577663e4/braintrust-0.53.0-py3-none-any.whl", hash = "sha256:e933017cd38f72f5ea3082e85fd7c6085c3df0970299d416d90614d201d67e97", size = 864656, upload-time = "2026-11-26T14:46:37.797Z" },
+    { url = "https://files.pythonhosted.org/packages/76/f4/5af610835dcef8b53c2fa8cfd16c826f64321b96b3928ff1f1eacee64cd6/braintrust-0.57.0-py3-none-any.whl", hash = "sha256:1b35aa09aff11b77c89d72d3baf71ac777df455a96f64fd7bc17a86770a664b2", size = 891702, upload-time = "2026-12-11T18:21:05.343Z" },
 ]
 
 [[package]]
@@ -4101,18 +4100,6 @@ wheels = [
 ]
 
 [[package]]
-name = "python-slugify"
-version = "8.0.4"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "text-unidecode" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/87/c7/5e1547c44e31da50a460df93af11a535ace568ef89d7a811069ead340c4a/python-slugify-8.0.4.tar.gz", hash = "sha256:59202371d1d05b54a9e7720c5e038f928f45daaffe41dd10822f3907b937c856", size = 10921, upload-time = "2024-02-08T18:32:45.488Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a4/62/02da182e544a51a5c3ccf4b03ab79df279f9c60c5e82d5e8bec7ca26ac11/python_slugify-8.0.4-py2.py3-none-any.whl", hash = "sha256:276540b79961052b66b7d116620b36518847f52d5fd9e3a70164fc8c50faa6b8", size = 10051, upload-time = "2024-02-08T18:32:43.911Z" },
-]
-
-[[package]]
 name = "pywin32"
 version = "312"
 source = { registry = "https://pypi.org/simple" }
@@ -4676,15 +4663,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/47/c6/ee486fd809e357697ee8a44d3d69222b344920433d3b6666ccd9b374630c/tenacity-9.1.4.tar.gz", hash = "sha256:adb31d4c263f2bd041081ab33b498309a57c77f9acf2db65aadf0898179cf93a", size = 49413, upload-time = "2026-02-07T10:45:33.841Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d7/c1/eb8f9debc45d3b7918a32ab756658a0904732f75e555402972246b0b8e71/tenacity-9.1.4-py3-none-any.whl", hash = "sha256:6095a360c919085f28c6527de529e76a06ad89b23659fa881ae0649b867a9d55", size = 28926, upload-time = "2026-02-07T10:45:32.24Z" },
-]
-
-[[package]]
-name = "text-unidecode"
-version = "1.3"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/ab/e2/e9a00f0ccb71718418230718b3d900e71a5d16e701a3dae079a21e9cd8f8/text-unidecode-1.3.tar.gz", hash = "sha256:bad6603bb14d279193107714b288be206cac565dfa49aa5b105294dd5c4aab93", size = 76885, upload-time = "2019-08-30T21:36:45.405Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a6/a5/c0b6468d3824fe3fde30dbb5e1f687b291608f9473681bbf7dabbf5a87d7/text_unidecode-1.3-py2.py3-none-any.whl", hash = "sha256:1311f10e8b895935241623731c2ba64f4c455287888b18189350b67134a822e8", size = 78154, upload-time = "2019-08-30T21:37:03.543Z" },
 ]
 
 [[package]]
