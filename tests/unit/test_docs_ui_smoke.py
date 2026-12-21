@@ -879,6 +879,9 @@ _HOSTILE = "x<img src=x id=pwn-{tag} onerror=window.__pwned=1>"
 # beforeParse body shared by the tests that need the real cytoscape + dagre engine under jsdom
 # (jsdom has no canvas, so cytoscape gets a no-op 2D context).
 _REAL_CYTOSCAPE_PRELUDE = """
+  // jsdom 31.1+ answers matchMedia, and reports a light colour scheme, which boots the page in the light theme
+  // when no theme is stored. These tests start from the dark default and toggle from there.
+  win.matchMedia = () => ({ matches: false, addEventListener() {} });
   win.__STATS__ = { instances: 0, layouts: 0, measures: 0 };
   win.fetch = async () => ({ ok: false });
   const cytoscape = require('cytoscape');

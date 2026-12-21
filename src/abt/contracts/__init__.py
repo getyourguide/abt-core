@@ -36,6 +36,7 @@ from abt.contracts.protocols import (
     ExposureDispatcher,
     MCPLoader,
     RetrieverProvider,
+    SelectedDoctorRule,
     SingularTestRunner,
     SourceProvider,
     TransformerProvider,
@@ -68,7 +69,7 @@ from abt.contracts.tools import (
     ToolResource,
     package_origin,
 )
-from abt.contracts.types import RunResult, RunStop
+from abt.contracts.types import DoctorAgent, RunResult, RunStop
 
 __all__ = [
     "PACKAGE_ORIGIN_PREFIX",
@@ -80,6 +81,7 @@ __all__ = [
     "ConfirmationPolicy",
     "ConfirmationRequest",
     "ContextProvider",
+    "DoctorAgent",
     "DoctorRule",
     "DuplicateProviderError",
     "Event",
@@ -96,6 +98,7 @@ __all__ = [
     "RunOutputSink",
     "RunResult",
     "RunStop",
+    "SelectedDoctorRule",
     "SingularTestRunner",
     "SourceProvider",
     "SteeringChannel",
