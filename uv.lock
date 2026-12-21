@@ -640,7 +640,7 @@ wheels = [
 
 [[package]]
 name = "atlassian-python-api"
-version = "5.0.5"
+version = "5.0.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "beautifulsoup4" },
@@ -651,9 +651,9 @@ dependencies = [
     { name = "requests-oauthlib" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/46/85/786f01d20ad6fddd95d01bd0585a39aad7cfe0cff9e63530770e817152ae/atlassian_python_api-5.0.5.tar.gz", hash = "sha256:ae7f34349939ec0674ffb9bea812bc3f4acb4b6ace9a7cf1c15141719669f3bb", size = 1989565, upload-time = "2026-09-14T20:20:45.87Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2e/f0/bacb1ecedc59ff665a4edb7aa33ee6c81c46dde28c9800e5db03f2e7a173/atlassian_python_api-5.0.8.tar.gz", hash = "sha256:b970129e8699b74a3ba8e73076826fc3c83f4e312dafcca8514d260bd2fc54fc", size = 3857498, upload-time = "2026-12-13T08:38:00.066Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/55/81/a91c05174ef68e44e7ce53a6ce8eeb647cbd80dc40c267b089a9e351729e/atlassian_python_api-5.0.5-py3-none-any.whl", hash = "sha256:647b650ff04f186bad1495caaed9772c249a2416a685fbacc1dfa340fa6376ab", size = 346005, upload-time = "2026-09-14T20:20:42.429Z" },
+    { url = "https://files.pythonhosted.org/packages/53/b4/57ec6f3636bee3ceac2621cbf7ddc28f6d6fc6444abe30724217a52d2c3b/atlassian_python_api-5.0.8-py3-none-any.whl", hash = "sha256:0c02e464fb87476d0d7f2f622570e32ea5ed72560d17e6038c617bb61f8816b8", size = 401097, upload-time = "2026-12-13T08:37:56.103Z" },
 ]
 
 [[package]]
