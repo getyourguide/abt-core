@@ -193,7 +193,7 @@ class AllHistoryRule:
     description = "Flags agents whose prompt asks for the full conversation history."
 
     def evaluate(self, *, project_root: Path, config: Any) -> list[DoctorFinding]:
-        return []  # still required; the only hook an older abt calls
+        return []  # required for abt to load the rule; an older abt calls only this, so the rule finds nothing there
 
     def evaluate_selected(
         self, *, project_root: Path, config: Any, agents: Sequence[DoctorAgent]
@@ -205,7 +205,7 @@ class AllHistoryRule:
         ]
 ```
 
-Each `DoctorAgent` has `name`, `source_path` (relative to the project root) and `body` (the authored Markdown before template expansion; empty for `.py` agents). The rendered prompt is not passed. Set `agent` to the agent's name and its own `doctor.disable` can mute the finding. Rules without `evaluate_selected` are unchanged.
+Each `DoctorAgent` has `name`, `source_path` (relative to the project root) and `body` (the authored Markdown before template expansion; empty for `.py` agents). The rendered prompt is not passed. Set `agent` to the agent's name and its own `doctor.disable` can mute the finding. Rules without `evaluate_selected` are unchanged. A class with only `evaluate_selected` is not loaded: `evaluate` is what abt looks for. For type checking, `abt.contracts.SelectedDoctorRule` describes the shape.
 
 ## Suppressing rules
 

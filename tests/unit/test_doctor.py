@@ -570,6 +570,54 @@ def test_selection_aware_plugin_rule_only_sees_selected_agents(tmp_path: Path, m
     assert rule.evaluate_calls == 0
 
 
+def test_selection_hook_is_detected_by_method_not_by_other_attributes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A rule without ``description`` must not silently fall back to ``evaluate`` and go inert."""
+    from abt.doctor import engine as engine_mod
+
+    class _NoDescription:
+        name = "no_description"
+
+        def evaluate(self, *, project_root: Path, config: object) -> list[DoctorFinding]:
+            return []
+
+        def evaluate_selected(
+            self, *, project_root: Path, config: object, agents: Sequence[DoctorAgent]
+        ) -> list[DoctorFinding]:
+            return [DoctorFinding(agent=a.name, rule=self.name, severity="info", message="hit") for a in agents]
+
+    monkeypatch.setattr(engine_mod, "discover_plugin_rules", lambda: {"no_description": _NoDescription()})
+
+    report = DoctorEngine(project_root=tmp_path).run(_selection_manifest(), agent_names=frozenset({"invoice"}))
+    assert [f.agent for f in report.findings if f.rule == "no_description"] == ["invoice"]
+
+
+def test_failing_selection_hook_is_skipped_without_hiding_other_rules(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from abt.doctor import engine as engine_mod
+
+    class _Broken:
+        name = "broken_selected"
+        description = "always raises"
+
+        def evaluate(self, *, project_root: Path, config: object) -> list[DoctorFinding]:
+            return []
+
+        def evaluate_selected(
+            self, *, project_root: Path, config: object, agents: Sequence[DoctorAgent]
+        ) -> list[DoctorFinding]:
+            raise RuntimeError("boom")
+
+    good = _SelectedPluginRule()
+    monkeypatch.setattr(engine_mod, "discover_plugin_rules", lambda: {"broken_selected": _Broken(), good.name: good})
+
+    report = DoctorEngine(project_root=tmp_path).run(_selection_manifest(), agent_names=frozenset({"triage"}))
+    assert {f.rule for f in report.findings} >= {good.name}
+    assert "broken_selected" not in {f.rule for f in report.findings}
+
+
 def test_selection_aware_plugin_rule_skips_agents_that_were_not_compiled(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

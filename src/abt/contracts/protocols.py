@@ -124,13 +124,14 @@ class DoctorRule(Protocol):
         ...
 
 
-@runtime_checkable
 class SelectedDoctorRule(DoctorRule, Protocol):
     """A :class:`DoctorRule` that follows ``abt doctor``'s agent selection (``-s`` / ``--tag``).
 
     When a rule defines ``evaluate_selected``, abt calls it *instead of* ``evaluate`` with the
-    agents actually being checked. ``evaluate`` must still exist (it is how abt recognises a rule,
-    and what an abt release without this hook calls), so keep both returning the same findings.
+    agents actually being checked; it detects the hook by method, so this is a typing aid and is
+    not ``runtime_checkable``. ``evaluate`` must still exist: abt only loads a rule that has it,
+    and an abt release without this hook calls nothing else (returning ``[]`` there leaves the
+    rule inert).
     """
 
     def evaluate_selected(self, *, project_root: Path, config: Any, agents: Sequence[DoctorAgent]) -> Any:

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from abt.context.namespace import EnvVarError
-from abt.contracts import DoctorAgent, SelectedDoctorRule
+from abt.contracts import DoctorAgent
 from abt.doctor.models import UNSET_ENV_VAR_RULE, DoctorFinding, DoctorReport
 from abt.doctor.registry import DoctorRuleContext, RuleRegistry, default_registry, discover_plugin_rules
 from abt.doctor.static_rules import ensure_static_rules_registered
@@ -127,8 +127,11 @@ class DoctorEngine:
         findings: list[DoctorFinding] = []
         for rule_name, rule in plugin_rules.items():
             try:
-                if isinstance(rule, SelectedDoctorRule):
-                    result = rule.evaluate_selected(project_root=self._root, config=config, agents=agents)
+                # By method, not isinstance: a runtime Protocol also demands `name`/`description`, and a rule
+                # missing either would silently fall back to `evaluate` and go inert.
+                hook = getattr(rule, "evaluate_selected", None)
+                if callable(hook):
+                    result = hook(project_root=self._root, config=config, agents=agents)
                 else:
                     result = rule.evaluate(project_root=self._root, config=config)
             except Exception:
