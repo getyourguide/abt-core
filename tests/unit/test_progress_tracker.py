@@ -192,7 +192,14 @@ class TestPerTurnScope:
     def test_input_without_an_id_falls_back_to_the_whole_thread(self) -> None:
         """No id to anchor the turn: count everything, as before per-turn scoping."""
         mw = ProgressTrackerMiddleware(ProgressTrackerSettings(warmup_calls=4, check_interval=1, min_progress_rate=0.6))
-        messages = [HumanMessage("a"), *[_useless_msg() for _ in range(3)], HumanMessage("b"), _useless_msg()]
+        # Explicit ``id=None``: a message built without one is auto-assigned an id, but one restored from an older
+        # checkpoint still has none.
+        messages = [
+            HumanMessage("a", id=None),
+            *[_useless_msg() for _ in range(3)],
+            HumanMessage("b", id=None),
+            _useless_msg(),
+        ]
         assert mw.before_agent({"messages": messages}, None) == {"progress_tracker_turn_start_id": None}
         result = mw.after_model({"messages": messages, "progress_tracker_turn_start_id": None}, None)
         assert result is not None and result["jump_to"] == "end"

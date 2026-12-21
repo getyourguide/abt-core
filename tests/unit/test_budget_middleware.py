@@ -398,7 +398,9 @@ def test_before_agent_resets_every_entry_when_the_input_has_no_id() -> None:
     from langchain_core.messages import HumanMessage
 
     mw = TokenBudgetMiddleware(max_total_tokens=1000)
-    state = {"messages": [HumanMessage("go")], "_abt_total_tokens": 900, "token_budget_turn_id": None}
+    # Explicit ``id=None``: a message built without one is auto-assigned an id, but one restored from an older
+    # checkpoint still has none.
+    state = {"messages": [HumanMessage("go", id=None)], "_abt_total_tokens": 900, "token_budget_turn_id": None}
     assert mw.before_agent(state, None) == {"token_budget_turn_id": None, "_abt_total_tokens": -900}
 
 
